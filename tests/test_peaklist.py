@@ -813,6 +813,40 @@ def test_get_by_native_id_reads_every_line_ending(tmp_path, reader_cls, suffix, 
         reader.get_by_native_id("missing")
 
 
+_UTF8_BOM = b"\xef\xbb\xbf"
+
+
+@pytest.mark.parametrize(("reader_cls", "suffix"), _BARE_CR_READERS)
+@pytest.mark.parametrize("gzipped", [False, True])
+def test_utf8_byte_order_mark_is_skipped(tmp_path, reader_cls, suffix, gzipped):
+    # #134: a BOM before the first record must not hide the record start, and the
+    # native-id index must still seek to the right byte for every record.
+    body = _UTF8_BOM + _BARE_CR_BODIES[suffix].encode()
+    path = tmp_path / f"bom{suffix}"
+    path.write_bytes(gzip.compress(body) if gzipped else body)
+
+    reader = reader_cls(path)
+    assert [s.native_id for s in reader] == ["a", "b", "c"]
+    assert len(reader) == 3
+    for i, native_id in enumerate("abc"):
+        spec = reader.get_by_native_id(native_id)
+        assert spec.native_id == native_id
+        assert spec.mz.tolist() == [100.0 + i]
+    assert reader._index is not None
+    lines_per_record = _BARE_CR_BODIES[suffix].count("\n") // 3
+    assert [record.line for record in reader._index.ids.values()] == [1 + lines_per_record * i for i in range(3)]
+
+
+def test_mgf_utf8_byte_order_mark_issue_example(tmp_path):
+    # The exact file from #134.
+    path = tmp_path / "bom.mgf"
+    path.write_bytes(_UTF8_BOM + b"BEGIN IONS\nTITLE=a\nPEPMASS=500.0\n100.0 10.0\nEND IONS\n")
+
+    reader = MgfReader(path)
+    assert len(list(reader)) == 1
+    assert reader.get_by_native_id("a").mz.tolist() == [100.0]
+
+
 @pytest.mark.parametrize(("reader_cls", "suffix"), _BARE_CR_READERS)
 def test_get_by_native_id_bare_cr_names_the_line_of_a_bad_record(tmp_path, reader_cls, suffix):
     # Line numbers come from the same line split, so a bare-CR file must count lines as the iterator does.

@@ -78,6 +78,9 @@ def _is_gzip(path: Path) -> bool:
         return fh.read(2) == _GZIP_MAGIC
 
 
+_UTF8_BOM = b"\xef\xbb\xbf"
+
+
 def _open_binary(path: Path) -> gzip.GzipFile | BinaryIO:
     """Open a peak-list file as bytes, transparently decompressing gzip."""
     if _is_gzip(path):
@@ -112,10 +115,12 @@ def _open_text(path: Path) -> IO[str]:
     Detection is by magic bytes, so a gzipped file keeps working under any name.
     Undecodable bytes are replaced rather than raising — vendor TITLE lines carry
     all sorts of encodings and a spectrum file should not be unreadable over one.
+    A UTF-8 byte order mark at the start is dropped (``utf-8-sig``), as the
+    mzSpecLib reader does, so it never sticks to the first line.
     """
     if _is_gzip(path):
-        return gzip.open(path, "rt", encoding="utf-8", errors="replace")
-    return open(path, encoding="utf-8", errors="replace")
+        return gzip.open(path, "rt", encoding="utf-8-sig", errors="replace")
+    return open(path, encoding="utf-8-sig", errors="replace")
 
 
 @contextmanager
@@ -914,9 +919,12 @@ class _PeakListReader:
         def lines(handle: gzip.GzipFile | BinaryIO) -> Iterator[str]:
             offset = 0
             for line_no, raw in enumerate(_iter_raw_lines(handle), start=1):
-                pending.append((line_no, offset))
+                # A byte order mark is not part of the first line: start that line after it,
+                # so the offset of a record on line 1 seeks past the mark, as text mode reads.
+                bom = len(_UTF8_BOM) if line_no == 1 and raw.startswith(_UTF8_BOM) else 0
+                pending.append((line_no, offset + bom))
                 offset += len(raw)
-                yield raw.decode("utf-8", errors="replace")
+                yield raw[bom:].decode("utf-8", errors="replace")
 
         with _open_binary(self.path) as handle:
             for start_line, spec in self._parse_records(lines(handle)):

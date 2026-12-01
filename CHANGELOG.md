@@ -33,6 +33,10 @@ User-visible changes only; implementation details belong in commits and pull req
 
 ### Fixed
 
+- `MgfReader`, `Ms2Reader` and `MspReader` now read a file that starts with a UTF-8 byte
+  order mark, plain or gzipped. The mark used to stick to the first line, so an MGF file
+  failed with "'END IONS' without a matching 'BEGIN IONS'", an MS2 file failed on its first
+  `S` line, and the first record of an MSP file lost its `Name`. `get_by_native_id()` finds the first record of such a file too (#134).
 - `MgfReader`, `Ms2Reader` and `MspReader` `get_by_native_id()`, `get_by_scan()` and
   `get_by_sage_scannr()` now find the spectra in a file whose lines end with a bare carriage
   return (`\r`, classic Mac line endings). Iteration already read such a file, but the
