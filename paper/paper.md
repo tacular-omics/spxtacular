@@ -32,7 +32,7 @@ bibliography: paper.bib
 
 # Summary
 
-A mass spectrometer reports a spectrum as a list of peaks, each with a mass-to-charge ratio (m/z) and an intensity. When working with spectra, scientists typically run them through several steps: noise removal, isotopic deconvolution, charge-state assignment, quantification, scoring and plotting. spxtacular runs these steps in pure Python on NumPy as chainable methods on a `Spectrum` object (@fig:abstract). Built-in readers load Bruker, Thermo, mzML, mzSpecLib and peak-list files directly into a `Spectrum`, and each processing method returns a new one.
+A mass spectrometer reports a spectrum as a list of peaks, each with a mass-to-charge ratio (m/z) and an intensity. When working with spectra, scientists typically run them through several steps: noise removal, isotopic deconvolution, charge-state assignment, quantification, scoring and plotting. spxtacular runs these steps in pure Python on NumPy as chainable methods on a `Spectrum` object (\autoref{fig:abstract}). Built-in readers load Bruker, Thermo, mzML, mzSpecLib and peak-list files directly into a `Spectrum`, and each processing method returns a new one.
 
 ![The spxtacular workflow on one public spectrum (ProteomeXchange dataset PXD000561, scan 17555, peptide VLHPLEGAVVIIFK). Each panel is headed by the method call that produced it: the spectrum as fetched, after denoising, after deconvolution, after conversion to neutral masses and merging of the ions seen at two charge states, and after scoring against the b and y fragment ions from `peptacular`. The code block is the complete script.](figures/graphical_abstract.png){ #fig:abstract }
 
@@ -50,13 +50,13 @@ Rather than building inside those codebases, spxtacular connects to them through
 
 # Software design
 
-The core data structure is the `Spectrum` object. Rather than storing one object per peak, it holds m/z values, intensities and optional peak-level metadata in parallel NumPy arrays so entries at the same index describe the same peak. This keeps operations vectorized and interoperable with NumPy [@harris2020numpy] and pandas [@plotly2015], though keeping metadata arrays aligned becomes the library's responsibility rather than something enforced by the type system. Processing methods return a new `Spectrum` by default to leave the input unchanged, with an in-place option to save memory.
+The core data structure is the `Spectrum` object. Rather than storing one object per peak, it holds m/z values, intensities and optional peak-level metadata in parallel NumPy arrays so entries at the same index describe the same peak. This keeps operations vectorized and interoperable with NumPy [@harris2020numpy] and pandas [@mckinney2010pandas], though keeping metadata arrays aligned becomes the library's responsibility rather than something enforced by the type system. Processing methods return a new `Spectrum` by default to leave the input unchanged, with an in-place option to save memory.
 
 A `SpectrumType` state tracks whether a spectrum is profile, centroid or deconvoluted and rejects invalid sequences, such as neutral-mass conversion before deconvolution. Using one `Spectrum` class with a state field makes methods easier to chain than separate classes would, with the tradeoff that invalid sequences are caught at run time instead of statically.
 
 ## Figures
 
-Plotting in spxtacular separates figure layout from rendering, so the same plotting call works with both Plotly and Matplotlib [@hunter2007matplotlib]. Sharing one layout layer keeps figures consistent across backends, though it limits plots to features both libraries support. Supported views cover stick, mirror, fragment-annotated, mass-error, sequence-coverage, faceted, extracted-ion chromatogram and reporter-ion plots, and `compose_figure` combines them into lettered multi-panel figures (@fig:abstract). To adjust individual peaks, users can edit the underlying peak table directly to change labels, markers, colors and styling.
+Plotting in spxtacular separates figure layout from rendering, so the same plotting call works with both Plotly [@plotly2015] and Matplotlib [@hunter2007matplotlib]. Sharing one layout layer keeps figures consistent across backends, though it limits plots to features both libraries support. Supported views cover stick, mirror, fragment-annotated, mass-error, sequence-coverage, faceted, extracted-ion chromatogram and reporter-ion plots, and `compose_figure` combines them into lettered multi-panel figures (\autoref{fig:abstract}). To adjust individual peaks, users can edit the underlying peak table directly to change labels, markers, colors and styling.
 
 ## Deconvolution
 
@@ -76,7 +76,7 @@ spxtacular quantifies reporter ions from tandem mass tags (TMT and TMTpro) [@tho
 
 ## Interoperability
 
-spxtacular uses HUPO Proteomics Standards Initiative formats across annotation, spectral libraries and public data access. Fragment generation relies on `peptacular` [@peptacular] with ProForma notation [@leduc2022proforma], and `paftacular` [@paftacular] labels matched peaks in mzPAF [@klein2024mzpaf]. Spectral libraries are read and written in mzSpecLib 1.0 [@mzspeclib], and public spectra can be fetched by Universal Spectrum Identifier [@deutsch2021usi]. The optional `spectrl` package [@spectrl] encodes a spectrum as a URL-safe token, and bidirectional adapters convert between spxtacular, matchms and spectrum_utils objects.
+spxtacular uses HUPO Proteomics Standards Initiative formats across annotation, spectral libraries and public data access. Fragment generation relies on `peptacular` [@peptacular] with ProForma notation [@leduc2022proforma], and `paftacular` [@paftacular] labels matched peaks in mzPAF [@klein2024mzpaf]. Spectral libraries are read and written in mzSpecLib 1.0 [@klein2024mzpaf], and public spectra can be fetched by Universal Spectrum Identifier [@deutsch2021usi]. The optional `spectrl` package [@spectrl] encodes a spectrum as a URL-safe token, and bidirectional adapters convert between spxtacular, matchms and spectrum_utils objects.
 
 # Research impact statement
 
