@@ -32,7 +32,8 @@ bibliography: paper.bib
 
 # Summary
 
-A mass spectrometer reports a spectrum as a list of peaks, each with a mass-to-charge ratio (m/z) and an intensity. When working with spectra, scientists typically run them through several steps: noise removal, isotopic deconvolution, charge-state assignment, quantification, scoring and plotting. spxtacular runs these steps in pure Python on NumPy as chainable methods on a `Spectrum` object (\autoref{fig:abstract}). Built-in readers load Bruker, Thermo, mzML, mzSpecLib and peak-list files directly into a `Spectrum`, and each processing method returns a new one.
+A mass spectrometer records a spectrum as a list of peaks, each with a mass-to-charge ratio (m/z) and an intensity, along with instrument-specific values such as ion mobility. Turning raw spectra into interpretable results requires a sequence of steps, including noise removal, isotopic deconvolution, charge-state assignment, fragment scoring, quantification and visualization. spxtacular runs this workflow in pure Python on NumPy as chainable methods on a `Spectrum` object (\autoref{fig:abstract}). Built-in readers load Bruker, Thermo, mzML, mzSpecLib and peak-list files, and each processing step returns a new spectrum so intermediate results can be inspected or plotted. The library covers fragment and similarity scoring, isobaric reporter-ion quantification and plotting through both Plotly and Matplotlib, while supporting HUPO-PSI standards and direct conversion to other Python mass spectrometry libraries.
+
 
 ![The spxtacular workflow on one public spectrum (ProteomeXchange dataset PXD000561, scan 17555, peptide VLHPLEGAVVIIFK). Each panel is headed by the method call that produced it: the spectrum as fetched, after denoising, after deconvolution, after conversion to neutral masses and merging of the ions seen at two charge states, and after scoring against the b and y fragment ions from `peptacular`. The code block is the complete script.](figures/graphical_abstract.png){ #fig:abstract }
 
@@ -52,9 +53,7 @@ Rather than building inside those codebases, spxtacular connects to them through
 
 The core data structure is the `Spectrum` object. Rather than storing one object per peak, it holds m/z values, intensities and optional peak-level metadata in parallel NumPy arrays so entries at the same index describe the same peak. This keeps operations vectorized and interoperable with NumPy [@harris2020numpy] and pandas [@mckinney2010pandas], though keeping metadata arrays aligned becomes the library's responsibility rather than something enforced by the type system. Processing methods return a new `Spectrum` by default to leave the input unchanged, with an in-place option to save memory.
 
-A `SpectrumType` state tracks whether a spectrum is profile, centroid or deconvoluted and rejects invalid sequences, such as neutral-mass conversion before deconvolution. Using one `Spectrum` class with a state field makes methods easier to chain than separate classes would, with the tradeoff that invalid sequences are caught at run time instead of statically.
-
-Physical constants, element data and isobaric-tag definitions come from `tacular` [@tacular], shared with `peptacular` and `paftacular`, so the three libraries agree on masses.
+A `SpectrumType` state tracks whether a spectrum is profile, centroid or deconvoluted and rejects invalid sequences, such as neutral-mass conversion before deconvolution. Using one `Spectrum` class with a state field makes methods easier to chain than separate classes would, with the tradeoff that invalid sequences are caught at run time instead of statically. Physical constants, element data and isobaric-tag definitions come from `tacular` [@tacular], shared with `peptacular` and `paftacular`, so the three libraries agree on masses.
 
 ## Figures
 
