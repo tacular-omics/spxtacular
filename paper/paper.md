@@ -71,7 +71,7 @@ spxtacular quantifies reporter ions from tandem mass tags (TMT and TMTpro) [@tho
 
 ## Readers
 
-`Reader` picks the right parser from the input path suffix, supporting Bruker timsTOF `.d` directories, mzML files [@martens2011mzml], Thermo `.raw` files and MGF, MS2 or MSP peak lists. Every parser returns the same `MsnSpectrum` object (a `Spectrum` with acquisition metadata attached). Spectra can be fetched by scan number or native identifier, and search results can be joined back to their raw spectra through the `scannr` column of Sage [@lazear2023sage] results tables. Under the hood, the mzML and Bruker parsers use the companion packages `mzmlpy` [@mzmlpy] and `tdfpy` [@tdfpy], which decodes `.d` folders in pure Python without Bruker's native library. Thermo `.raw` files are read through the optional `fisher-py` package, which wraps Thermo's RawFileReader .NET assemblies and needs a .NET runtime.
+`Reader` picks the right parser from the input path suffix, supporting Bruker timsTOF `.d` directories, mzML files [@martens2011mzml], Thermo `.raw` files and MGF, MS2 or MSP peak lists. Every parser returns the same `MsnSpectrum` object (a `Spectrum` with acquisition metadata attached). Spectra can be fetched by scan number or native identifier, and search results can be joined back to their raw spectra through the `scannr` column of Sage [@lazear2023sage] results tables. Under the hood, the mzML and Bruker parsers use the companion packages `mzmlpy` [@mzmlpy] and `tdfpy` [@tdfpy], which decodes `.d` folders in pure Python without Bruker's native library. Thermo `.raw` files are read through the optional `fisher-py` package [@fisherpy], which wraps Thermo's RawFileReader .NET assemblies and needs a .NET runtime.
 
 ## Interoperability
 
