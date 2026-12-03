@@ -26,7 +26,7 @@ authors:
 affiliations:
   - name: 'The Scripps Research Institute, La Jolla, CA 92037, USA'
     index: 1
-date: '24 September 2026'
+date: '2 December 2026'
 bibliography: paper.bib
 ---
 
@@ -42,17 +42,19 @@ Mass spectrometry search and quantification pipelines process files in bulk and 
 
 # State of the field
 
-Five Python packages overlap with spxtacular's scope. Pyteomics [@levitsky2019pyteomics] emphasizes file access and proteomics utilities, while pyOpenMS [@rost2014pyopenms] provides a broader data model and collection of mass spectrometry algorithms. `ms_deisotope` [@msdeisotope] supports averagine-based deisotoping and charge-state deconvolution, matchms [@huber2020matchms] supports composable spectrum processing and similarity calculations, and spectrum_utils [@bittremieux2023spectrumutils] supports spectrum processing, annotation and plotting. spxtacular differs by covering the path from vendor file to annotated figure in one NumPy-based library whose processing methods chain.
+Five Python packages overlap with spxtacular's scope. Pyteomics [@levitsky2019pyteomics] emphasizes file access and proteomics utilities, while pyOpenMS [@rost2014pyopenms] provides a broader data model and collection of mass spectrometry algorithms. `ms_deisotope` [@msdeisotope] supports averagine-based deisotoping and charge-state deconvolution, `matchms` [@huber2020matchms] supports composable spectrum processing and similarity calculations, and `spectrum_utils` [@bittremieux2023spectrumutils] supports spectrum processing, annotation and plotting. spxtacular differs by covering the path from vendor file to annotated figure in one NumPy-based library whose processing methods chain.
 
-Building a separate package rather than contributing to an existing one came down to implementation and data models. Adding a step to pyOpenMS means writing C++, Python bindings and platform-specific builds, and `ms_deisotope` also ships compiled extensions. spxtacular is instead built on NumPy arrays and distributed as one pure-Python wheel that can be extended in Python. Existing pure-Python packages like matchms have a different data model and do not track whether a spectrum is profile, centroid or deconvoluted, or record which processing steps were applied. spxtacular stores that state directly on the spectrum, including deconvolution and calibration settings.
+Building a separate package rather than contributing to an existing one came down to implementation and data models. Adding a step to pyOpenMS means writing C++, Python bindings and platform-specific builds, and `ms_deisotope` also ships compiled extensions. spxtacular is instead built on NumPy arrays and distributed as one pure-Python wheel that can be extended in Python. Existing pure-Python packages like `matchms` have a different data model and do not track whether a spectrum is profile, centroid or deconvoluted, or record which processing steps were applied. spxtacular stores that state directly on the spectrum, including deconvolution and calibration settings.
 
-Rather than building inside those codebases, spxtacular connects to them through direct converters. A matchms user can read vendor data, centroid and deconvolute it in spxtacular, then hand the spectra off with `to_matchms`, which keeps per-peak charge, isotope score and ion mobility under a dedicated metadata key. Conversions to and from spectrum_utils work the same way, warning whenever a field has no counterpart in its model. Each conversion is a single call, so users can drop spxtacular in for one stage without replacing an existing pipeline.
+Rather than building inside those codebases, spxtacular connects to them through direct converters. A `matchms` user can read vendor data, centroid and deconvolute it in spxtacular, then hand the spectra off with `to_matchms`, which keeps per-peak charge, isotope score and ion mobility under a dedicated metadata key. Conversions to and from `spectrum_utils` work the same way, warning whenever a field has no counterpart in its model. Each conversion is a single call, so users can drop spxtacular in for one stage without replacing an existing pipeline.
 
 # Software design
 
 The core data structure is the `Spectrum` object. Rather than storing one object per peak, it holds m/z values, intensities and optional peak-level metadata in parallel NumPy arrays so entries at the same index describe the same peak. This keeps operations vectorized and interoperable with NumPy [@harris2020numpy] and pandas [@mckinney2010pandas], though keeping metadata arrays aligned becomes the library's responsibility rather than something enforced by the type system. Processing methods return a new `Spectrum` by default to leave the input unchanged, with an in-place option to save memory.
 
 A `SpectrumType` state tracks whether a spectrum is profile, centroid or deconvoluted and rejects invalid sequences, such as neutral-mass conversion before deconvolution. Using one `Spectrum` class with a state field makes methods easier to chain than separate classes would, with the tradeoff that invalid sequences are caught at run time instead of statically.
+
+Physical constants, element data and isobaric-tag definitions come from `tacular` [@tacular], shared with `peptacular` and `paftacular`, so the three libraries agree on masses.
 
 ## Figures
 
@@ -76,7 +78,7 @@ spxtacular quantifies reporter ions from tandem mass tags (TMT and TMTpro) [@tho
 
 ## Interoperability
 
-spxtacular uses HUPO Proteomics Standards Initiative formats across annotation, spectral libraries and public data access. Fragment generation relies on `peptacular` [@peptacular] with ProForma notation [@leduc2022proforma], and `paftacular` [@paftacular] labels matched peaks in mzPAF [@klein2024mzpaf]. Spectral libraries are read and written in mzSpecLib 1.0 [@klein2024mzpaf], and public spectra can be fetched by Universal Spectrum Identifier [@deutsch2021usi]. The optional `spectrl` package [@spectrl] encodes a spectrum as a URL-safe token, and bidirectional adapters convert between spxtacular, matchms and spectrum_utils objects.
+spxtacular uses HUPO Proteomics Standards Initiative formats across annotation, spectral libraries and public data access. Fragment generation relies on `peptacular` [@peptacular] with ProForma notation [@leduc2022proforma], and `paftacular` [@paftacular] labels matched peaks in mzPAF [@klein2024mzpaf]. Spectral libraries are read and written in mzSpecLib 1.0 [@klein2024mzpaf], and public spectra can be fetched by Universal Spectrum Identifier [@deutsch2021usi]. The optional `spectrl` package [@spectrl] encodes a spectrum as a URL-safe token, and bidirectional adapters convert between spxtacular, `matchms` and `spectrum_utils` objects.
 
 # Research impact statement
 
@@ -84,7 +86,7 @@ spxtacular powers the processing and plotting behind [Spectra](https://spectra.t
 
 # AI usage disclosure
 
-During the preparation of this work the authors used Anthropic Claude large language models via the Claude Code interface for software-development assistance, including code, tests, and documentation, and for manuscript drafting and editing. The authors reviewed and edited all content and take full responsibility for the software and the publication.
+During the preparation of this work the authors used Anthropic Claude large language models via the Claude Code interface for software-development assistance, including code, tests and documentation, and for manuscript drafting and editing. The authors reviewed and edited all content and take full responsibility for the software and the publication.
 
 # Author contributions
 
@@ -96,6 +98,6 @@ The authors declare no competing financial interests.
 
 # Acknowledgements
 
-We thank Claire Delahunty, Ph.D., for a careful reading of the manuscript. This work was supported by the U.S. National Institutes of Health (grants R01 HL165168, R01 AG077046, R01 MH100175, and R01 AG075862 to J.R.Y.) and by the Skaggs Graduate School of Chemical and Biological Sciences at The Scripps Research Institute (P.T.G.).
+We thank Claire Delahunty, Ph.D., for a careful reading of the manuscript. This work was supported by the U.S. National Institutes of Health (grants R01 HL165168, R01 AG077046, R01 MH100175 and R01 AG075862 to J.R.Y.) and by the Skaggs Graduate School of Chemical and Biological Sciences at The Scripps Research Institute (P.T.G.).
 
 # References
