@@ -51,7 +51,7 @@ Building a separate package rather than contributing to an existing one came dow
 
 The core data structure is the `Spectrum` object. Rather than storing one object per peak, it holds m/z values, intensities and optional peak-level metadata in parallel `NumPy` arrays so entries at the same index describe the same peak. This keeps operations vectorized and interoperable with `NumPy` [@harris2020numpy] and `pandas` [@mckinney2010pandas], though keeping metadata arrays aligned becomes the library's responsibility rather than something enforced by the type system. Processing methods return a new `Spectrum` by default to leave the input unchanged, with an in-place option to save memory.
 
-A `SpectrumType` state tracks whether a spectrum is profile, centroid or deconvoluted and rejects invalid operations, such as neutral-mass conversion before deconvolution. Using one `Spectrum` class with a state field makes methods easier to chain than separate classes would, with the tradeoff that invalid operations are caught at run time instead of statically. Physical constants, element data and isobaric-tag definitions come from `tacular` [@tacular], shared with `peptacular` and `paftacular`, so the three libraries agree on masses.
+A `SpectrumType` state tracks whether a spectrum is profile, centroid or deconvoluted and rejects invalid operations, such as neutral-mass conversion before deconvolution. Using one `Spectrum` class with a state field makes methods easier to chain than separate classes would, with the tradeoff that invalid operations are caught at run time instead of statically. Physical constants, element data and isobaric-tag definitions come from `tacular` [@tacular].
 
 ## Figures
 
