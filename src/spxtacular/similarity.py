@@ -228,20 +228,44 @@ def _spectral_entropy(intensity: NDArray[np.float64]) -> float:
     return float(-np.sum(p * np.log(p)))
 
 
+def _entropy_weights(p: NDArray[np.float64]) -> NDArray[np.float64]:
+    """Entropy-dependent weights of Li et al. (2021), applied to a probability vector.
+
+    Below a natural-log Shannon entropy of 3, each intensity is raised to
+    ``w = 0.25 + 0.25 * S`` and the result renormalized to sum 1; at or above 3 the
+    vector is returned unchanged, so a flat 40-peak spectrum (S = ln 40) is its own weight.
+    """
+    s = _spectral_entropy(p)
+    if s < 3.0:
+        w = p ** (0.25 + 0.25 * s)
+        return w / w.sum()
+    return p
+
+
 def entropy_similarity(
     query: Spectrum,
     reference: Spectrum,
     *,
     tolerance: float = DEFAULT_FRAGMENT_TOLERANCE,
     tolerance_unit: ToleranceUnit = DEFAULT_FRAGMENT_TOLERANCE_UNIT,
+    weighted: bool = False,
 ) -> float:
-    """Unweighted entropy similarity between two spectra, from 0 to 1.
+    """Entropy similarity between two spectra, from 0 to 1.
 
     Compare the entropy of the merged distribution with the original entropies.
     Intensities are clipped to nonnegative values and probability-normalized.
-    Peaks are greedily aligned one-to-one. No entropy-dependent weighting,
-    noise removal, precursor removal, or additional centroiding is applied.
-    Preprocess inputs consistently before comparing scores.
+    Peaks are greedily aligned one-to-one. No noise removal, precursor removal,
+    or additional centroiding is applied; preprocess inputs consistently before
+    comparing scores.
+
+    ``weighted=False`` (the default) is the unweighted variant. ``weighted=True``
+    scores the entropy-weighted variant the method was introduced with (Li, Y.,
+    Kind, T., Folz, J. et al., "Spectral entropy outperforms MS/MS dot product
+    similarity for small-molecule compound identification", *Nature Methods* 18,
+    1524-1531, 2021, https://doi.org/10.1038/s41592-021-01331-z): when a
+    spectrum's natural-log Shannon entropy is below 3, its normalized
+    intensities are each raised to ``w = 0.25 + 0.25 * S`` and renormalized to
+    sum 1; at or above 3 they are left unchanged.
 
     Returns
     -------
@@ -256,6 +280,11 @@ def entropy_similarity(
 
     a = int_a / int_a.sum()
     b = int_b / int_b.sum()
+
+    if weighted:
+        # The entropy-weighted variant weights each spectrum before alignment.
+        a = _entropy_weights(a)
+        b = _entropy_weights(b)
 
     matched = _greedy_align(mz_a, a, mz_b, b, tolerance, tol_unit)
     pair_a = {i for i, _ in matched}

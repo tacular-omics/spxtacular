@@ -14,7 +14,13 @@ import pytest
 
 from spxtacular.core import MsnSpectrum, Precursor, Spectrum
 from spxtacular.errors import SpxtacularError
-from spxtacular.similarity import cosine, entropy_similarity, modified_cosine
+from spxtacular.similarity import (
+    _entropy_weights,
+    _spectral_entropy,
+    cosine,
+    entropy_similarity,
+    modified_cosine,
+)
 
 MZ = np.array([100.0, 200.0, 300.0, 400.0, 500.0], dtype=np.float64)
 INTENSITY = np.array([100.0, 80.0, 60.0, 40.0, 20.0], dtype=np.float64)
@@ -251,3 +257,33 @@ class TestEntropySimilarity:
     def test_partial_overlap_scores_between(self) -> None:
         half = _spec(mz=np.array([100.0, 200.0, 900.0, 950.0, 990.0]))
         assert 0.0 < entropy_similarity(_spec(), half) < 1.0
+
+    def test_weighted_variant_matches_the_introduced_measurements(self) -> None:
+        """The pair measured in #100: S = 0.830524 on both sides, so w = 0.457631."""
+        a = _spec(mz=np.array([100.0, 200.0, 300.0]), intensity=np.array([100.0, 50.0, 10.0]))
+        b = _spec(mz=np.array([100.0, 200.0, 300.0]), intensity=np.array([100.0, 10.0, 50.0]))
+        assert entropy_similarity(a, b, tolerance=0.02, tolerance_unit="da") == pytest.approx(0.868758, abs=1e-6)
+        assert entropy_similarity(a, b, tolerance=0.02, tolerance_unit="da", weighted=True) == pytest.approx(
+            0.952520, abs=1e-6
+        )
+
+    def test_weighted_false_is_the_default_and_reproduces_the_unweighted_score(self) -> None:
+        half = _spec(mz=np.array([100.0, 200.0, 900.0, 950.0, 990.0]))
+        assert entropy_similarity(_spec(), half, weighted=False) == entropy_similarity(_spec(), half)
+
+    def test_flat_spectrum_at_or_above_entropy_three_keeps_its_weights(self) -> None:
+        """A flat 40-peak spectrum has S = 3.688879, so the weighting rule is the identity."""
+        flat = _spec(mz=np.linspace(100.0, 490.0, 40), intensity=np.full(40, 1.0))
+        p = flat.intensity / flat.intensity.sum()
+        assert _spectral_entropy(p) == pytest.approx(3.688879, abs=1e-6)
+        assert np.array_equal(_entropy_weights(p), p)
+        assert entropy_similarity(flat, flat) == pytest.approx(1.0)
+        assert entropy_similarity(flat, flat, weighted=True) == pytest.approx(1.0)
+
+    @pytest.mark.parametrize("weighted", [False, True])
+    def test_empty_and_zero_intensity_stay_zero(self, weighted) -> None:
+        empty = _spec(mz=np.zeros(0), intensity=np.zeros(0))
+        assert entropy_similarity(empty, _spec(), weighted=weighted) == 0.0
+        assert entropy_similarity(_spec(), empty, weighted=weighted) == 0.0
+        assert entropy_similarity(empty, empty, weighted=weighted) == 0.0
+        assert entropy_similarity(_spec(intensity=np.zeros(5)), _spec(), weighted=weighted) == 0.0

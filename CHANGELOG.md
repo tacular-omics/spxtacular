@@ -4,6 +4,17 @@ User-visible changes only; implementation details belong in commits and pull req
 
 ## [Unreleased]
 
+### Added
+
+- `entropy_similarity(..., weighted=True)` scores with the entropy-weighted variant the
+  method was introduced with (Li, Y., Kind, T., Folz, J. et al., "Spectral entropy
+  outperforms MS/MS dot product similarity for small-molecule compound identification",
+  *Nature Methods* 18, 1524-1531, 2021, https://doi.org/10.1038/s41592-021-01331-z): when a
+  spectrum's natural-log Shannon entropy is below 3, its normalized intensities are each
+  raised to `w = 0.25 + 0.25 * S` and renormalized, and at or above 3 they are left
+  unchanged. The default stays the unweighted score, so every existing call gives the same
+  result (#100).
+
 ### Changed
 
 - `modified_cosine(a, b)` now works without the two precursor m/z: each defaults to the m/z of
