@@ -50,7 +50,7 @@ Five Python packages overlap with spxtacular's scope:
 * `matchms` [@huber2020matchms] targets composable spectrum processing and similarity calculations.
 * `spectrum_utils` [@bittremieux2023spectrumutils] handles spectrum processing, annotation and plotting.
 
-Covering the full path from vendor file to annotated figure therefore means either building on the C++ `OpenMS` framework through `pyOpenMS` or chaining several smaller packages. Chaining packages means converting between spectrum objects and re-attaching peak metadata that the next tool cannot store. Building a separate package rather than contributing to an existing one came down to implementation and data models. `pyOpenMS` and `ms_deisotope` rely on compiled code. The spectrum models in `matchms` and `spectrum_utils` do not track processing state or .per-peak fields such as charge and ion mobility, which spxtacular carries from deconvolution through neutral-mass conversion and annotation. spxtacular fills this gap by handling the entire workflow in pure Python (apart from the optional Thermo reader) while keeping processing state and per-peak metadata attached at every stage.
+Covering the full path from vendor file to annotated figure therefore means either building on the C++ `OpenMS` framework through `pyOpenMS` or chaining several smaller packages. Chaining packages means converting between spectrum objects and re-attaching peak metadata that the next tool cannot store. Building a separate package rather than contributing to an existing one came down to implementation and data models. `pyOpenMS` and `ms_deisotope` rely on compiled code. The spectrum models in `matchms` and `spectrum_utils` do not track processing state or per-peak fields such as charge and ion mobility, which spxtacular carries from deconvolution through neutral-mass conversion and annotation. spxtacular fills this gap by handling the entire workflow in pure Python (apart from the optional Thermo reader) while keeping processing state and per-peak metadata attached at every stage.
 
 # Software design
 
@@ -74,7 +74,7 @@ Isobaric labels such as tandem mass tags (TMT and TMTpro) [@thompson2003tmt] and
 
 ## Readers
 
-One `Reader` interface opens Bruker timsTOF `.d` directories, mzML [@martens2011mzml] files, Thermo `.raw` files and MGF, MS2 or MSP peak lists. It selects the parser from the file suffix. Every parser returns an `MsnSpectrum`, which is a `Spectrum` with acquisition metadata attached. Users can fetch spectra by scan number or native identifier, so search-engine results link directly back to their spectra. Parsers for MGF, MS2 and MSP are built in. Optional companion packages handle mzML and Bruker data: `mzmlpy` [@mzmlpy] reads mzML files and `tdfpy` [@tdfpy] decodes `.d` directories in pure Python. For Thermo `.raw` files, `fisher-py` [@fisherpy] wraps Thermo's .NET `RawFileReader`.
+One `Reader` interface opens Bruker timsTOF `.d` directories, mzML [@martens2011mzml] files, Thermo `.raw` files and MGF, MS2 or MSP peak lists. It selects the parser automatically from the file suffix. Every parser returns an `MsnSpectrum`, which is a `Spectrum` with acquisition metadata attached. Users can fetch spectra by scan number or native identifier, so search-engine results link directly back to their spectra. Parsers for MGF, MS2 and MSP are built in. Optional companion packages handle mzML and Bruker data: `mzmlpy` [@mzmlpy] reads mzML files and `tdfpy` [@tdfpy] decodes `.d` directories in pure Python. For Thermo `.raw` files, `fisher-py` [@fisherpy] wraps Thermo's .NET `RawFileReader`.
 
 ## Interoperability
 
@@ -84,7 +84,7 @@ Optional converters move spectra between spxtacular, `matchms` [@huber2020matchm
 
 # Research impact statement
 
-spxtacular already supports ongoing research and a public tool. A study of transthyretin amyloidosis measures lysine accessibility by labeling exposed lysines on the folded protein with isotopically distinct tags [@son2023cpp]. Peptides with two lysines yield positional isomers that co-elute and share one fragment spectrum, and spxtacular estimates the proportion of each. Preliminary results were presented at ASMS 2026 [@pankow2026asms]. spxtacular also powers the processing and plotting in [`Spectra`](https://spectra.tacular.dev/), a public interactive spectrum viewer. spxtacular's `to_spectrl_url` method turns a spectrum into a link that the viewer decodes in the browser, so users can share or cite a spectrum without attaching a file.
+spxtacular already supports ongoing research and a public tool. A study of transthyretin amyloidosis measures lysine accessibility by labeling exposed lysines on the folded protein with isotopically distinct tags [@son2023cpp]. Peptides with two lysines yield positional isomers that co-elute and share one fragment spectrum, and spxtacular estimates the proportion of each. Preliminary results were presented at ASMS 2026 [@pankow2026asms]. spxtacular also powers the processing and plotting in [`Spectra`](https://spectra.tacular.dev/), a public interactive spectrum viewer. spxtacular's `to_spectrl_url` method turns a spectrum into a link that the viewer decodes in the browser, so users can share or cite a spectrum without attaching a file. spxtacular has not been described in any other publication, published or in preparation.
 
 # AI usage disclosure
 
@@ -100,6 +100,6 @@ The authors declare no competing financial interests.
 
 # Acknowledgements
 
-We thank Claire Delahunty, Ph.D., for a careful reading of the manuscript. This work was supported by the U.S. National Institutes of Health (grants R01 HL165168, R01 AG077046, R01 MH100175 and R01 AG075862 to J.R.Y.) and by the Skaggs Graduate School of Chemical and Biological Sciences at The Scripps Research Institute (P.T.G.).
+We thank Claire Delahunty, Ph.D., for a careful reading of the manuscript. This work was supported by the U.S. National Institutes of Health (grants R01 HL165168, R01 AG077046, R01 MH100175 and R01 AG075862 to J.R.Y.) and by the Skaggs Graduate School of Chemical and Biological Sciences at The Scripps Research Institute (P.T.G.). The funders had no role in the design, implementation or description of the software.
 
 # References
