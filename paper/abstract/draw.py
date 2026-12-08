@@ -1,4 +1,4 @@
-"""Graphical abstract for spxtacular, drawn from stages.json (real pipeline output)."""
+"""Workflow figure (Figure 1) for spxtacular, drawn from stages.json (real pipeline output)."""
 import json, sys, pathlib
 import numpy as np
 import matplotlib
@@ -58,12 +58,19 @@ def logh(rel):
     return np.sqrt(np.clip(np.asarray(rel, dtype=np.float64), 0, 1))
 
 W, H = 12.0, 7.9
+# The figure prints at about 5.4 in wide on a JOSS page (45% of W), so text below
+# 12 pt is enlarged by FS to stay legible there; headers, titles and big numbers are not.
+FS = 1.3
+
+def S(size):
+    return size * FS if size < 12 else size
+
 fig = plt.figure(figsize=(W, H), dpi=300)
 fig.patch.set_facecolor("white")
 R = fig.canvas.get_renderer()
 
-def T(x, y, s, size=10, color=INK, weight="regular", family=SANS, ha="left", va="baseline", **k):
-    return fig.text(x / W, y / H, s, fontsize=size, color=color, fontweight=weight, fontfamily=family, ha=ha, va=va, **k)
+def T(x, y, s, size=10, color=INK, weight="regular", family=SANS, ha="left", va="baseline", scale=True, **k):
+    return fig.text(x / W, y / H, s, fontsize=S(size) if scale else size, color=color, fontweight=weight, fontfamily=family, ha=ha, va=va, **k)
 
 def width_in(t):
     return t.get_window_extent(R).width / fig.dpi
@@ -73,7 +80,7 @@ def AX(x, y, w, h):
     for s in ("top", "right", "left"): ax.spines[s].set_visible(False)
     ax.spines["bottom"].set_color(INK); ax.spines["bottom"].set_linewidth(0.8)
     ax.set_yticks([]); ax.patch.set_alpha(0)
-    ax.tick_params(axis="x", colors=SUB, labelsize=9, length=2.5, width=0.7, pad=2)
+    ax.tick_params(axis="x", colors=SUB, labelsize=S(9), length=2.5, width=0.7, pad=2)
     for l in ax.get_xticklabels(): l.set_fontfamily(SANS)
     return ax
 
@@ -126,19 +133,19 @@ XL = (90, 1460)
 
 header(x1, YH, 1, "fetch_usi(usi)", f"{len(rmz)} peaks in one MS2 scan", wS)
 ax = AX(x1, Y0, wS, HP); sticks(ax, rmz, logh(rin / rin.max()), INK, 0.55)
-ax.set_ylabel("\u221a intensity", fontsize=9.0, color=SUB, labelpad=2)
+ax.set_ylabel("\u221a intensity", fontsize=S(9.0), color=SUB, labelpad=2)
 ax.set_xlim(*XL); ax.set_ylim(0, 1.05); ax.set_xticks([400, 800, 1200])
 
-header(x2, YH, 2, ".denoise()", f"{len(dmz)} peaks above the noise floor", wS)
+header(x2, YH, 2, ".denoise()", f"{len(dmz)} peaks above noise", wS)
 ax = AX(x2, Y0, wS, HP)
 sticks(ax, dmz, logh(din / rin.max()), INK, 0.65, 2)
 sticks(ax, rmz[~kept], logh(rin[~kept] / rin.max()), "#EF6B6B", 0.8, 3)
 ax.set_xlim(*XL); ax.set_ylim(0, 1.05); ax.set_xticks([400, 800, 1200])
 for row, (lab, col) in enumerate((("kept", INK), ("noise", "#EF6B6B"))):
     ax.text(0.99, 0.99 - row * 0.15, lab, transform=ax.transAxes, ha="right", va="top",
-            fontsize=9.5, color=col, fontweight="bold")
+            fontsize=S(9.5), color=col, fontweight="bold")
 
-header(x3, YH, 3, ".deconvolute()", f"{n_charged} isotope clusters, charge assigned", w3)
+header(x3, YH, 3, ".deconvolute()", f"{n_charged} clusters, charge assigned", w3)
 ax = AX(x3, Y0, w3, HP)
 u = cz < 0
 sticks(ax, cmz[u], logh(cin[u] / cin.max()), FAINT, 0.55, 1)
@@ -147,7 +154,7 @@ sticks(ax, cmz[cz == 2], logh(cin[cz == 2] / cin.max()), Z2, 1.3, 3)
 # 1.3 ylim above leaves the top of the panel empty, so the key cannot sit on a peak.
 for row, (zc, col) in enumerate(((1, Z1), (2, Z2))):
     ax.text(0.99, 0.99 - row * 0.15, f"{zc}+", transform=ax.transAxes, ha="right", va="top",
-            fontsize=9.5, color=col, fontweight="bold")
+            fontsize=S(9.5), color=col, fontweight="bold")
 ax.set_xlim(*XL); ax.set_ylim(0, 1.05); ax.set_xticks([400, 800, 1200])
 
 header(x4, YH, 4, ".decharge().merge()", f"{len(neu['mass'])} neutral masses", wS)
@@ -163,7 +170,7 @@ merged = np.array([int(np.sum(np.abs(pre - m) <= tol * m)) > 1 for m in nmass])
 sticks(ax, nmass[~merged], logh(nint[~merged] / nint.max()), INK, 1.0)
 sticks(ax, nmass[merged], logh(nint[merged] / nint.max()), MERGED, 1.6, 3)
 ax.text(0.99, 0.99, f"{int(merged.sum())} merged", transform=ax.transAxes, ha="right", va="top",
-        fontsize=9.5, color=MERGED, fontweight="bold")
+        fontsize=S(9.5), color=MERGED, fontweight="bold")
 ax.set_xlim(90, 1460); ax.set_ylim(0, 1.05); ax.set_xticks([400, 800, 1200])
 
 ya = Y0 + HP * 0.45
@@ -185,7 +192,7 @@ for m in ms:
     col = BLUE if m["ion"] == "b" else RED
     hgt = m["intensity"] / ni.max()
     axh.vlines(m["mass"], 0, hgt, colors=col, linewidths=1.9, zorder=3)
-    axh.text(m["mass"], hgt + 0.035, f'{m["ion"]}{str(m["pos"]).translate(SUBS)}', ha="center", va="bottom", fontsize=9.2, color=col, fontweight="semibold")
+    axh.text(m["mass"], hgt + 0.035, f'{m["ion"]}{str(m["pos"]).translate(SUBS)}', ha="center", va="bottom", fontsize=S(9.2), color=col, fontweight="semibold")
 axh.set_xlim(*XH); axh.set_ylim(0, 1.22); axh.set_xticks([]); axh.spines["bottom"].set_color(FAINT)
 # mass error strip
 axe = AX(M, 0.86, wHero, 0.40)
@@ -195,7 +202,7 @@ for m in ms:
 axe.set_xlim(*XH); axe.set_ylim(-8, 8); axe.set_xticks([400, 600, 800, 1000, 1200])
 axe.set_yticks([-5, 0, 5]); axe.tick_params(axis="y", colors=SUB, labelsize=8, length=2, width=0.6, pad=1.5)
 axe.spines["left"].set_visible(True); axe.spines["left"].set_color(FAINT); axe.spines["left"].set_linewidth(0.7)
-axe.set_xlabel("neutral mass (Da)", fontsize=9.5, color=SUB, labelpad=1)
+axe.set_xlabel("neutral mass (Da)", fontsize=S(9.5), color=SUB, labelpad=1)
 axe.set_ylabel("Δ mass (ppm)", fontsize=9.0, color=SUB, labelpad=2)
 
 # sequence ladder, centred over the hero plot
@@ -233,14 +240,15 @@ code = [
     [("    .", INK), ("score", BLUE), ("(fragments, **ppm)", INK)],
     [(")", INK)],
 ]
-cs = 7.7; lh = 0.172; ctop = 2.78; pad = 0.16
-probe = T(0, 0, "M" * 10, size=cs, family=MONO); cw = width_in(probe) / 10; probe.remove()
+CFS = 1.05  # the code box is width-bound by its longest line
+cs = 7.7 * CFS; lh = 0.172 * CFS; ctop = 2.78; pad = 0.16
+probe = T(0, 0, "M" * 10, size=cs, family=MONO, scale=False); cw = width_in(probe) / 10; probe.remove()
 fig.add_artist(FancyBboxPatch(((xr - pad) / W, (ctop - lh * (len(code) - 1) - 0.14) / H), (W - M - xr + pad) / W, (lh * (len(code) - 1) + 0.40) / H,
                               boxstyle="round,pad=0,rounding_size=0.006", transform=fig.transFigure, fc="#F5F6F8", ec="none"))
 for r, row in enumerate(code):
     col = 0
     for txt, c in row:
-        T(xr + col * cw, ctop - r * lh, txt, size=cs, color=c, family=MONO, weight="medium" if c == BLUE else "regular")
+        T(xr + col * cw, ctop - r * lh, txt, size=cs, color=c, family=MONO, weight="medium" if c == BLUE else "regular", scale=False)
         col += len(txt)
 
 # ---------------------------------------------------- footer: where the data came from
