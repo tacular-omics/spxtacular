@@ -34,7 +34,7 @@ bibliography: paper.bib
 
 spxtacular is a pure-Python, `NumPy`-based library for processing, analyzing and plotting mass spectra (\autoref{fig:abstract}). A mass spectrometer records each spectrum as a list of peaks defined by mass-to-charge ratio (m/z), intensity and instrument-specific measurements such as ion mobility. spxtacular loads Bruker, Thermo and open-format files directly into a `Spectrum` object and runs each processing stage as a chainable method that returns a new spectrum. Built-in operations cover centroiding, denoising, recalibration, deisotoping, charge-state deconvolution, fragment-ion scoring, spectrum similarity and isobaric reporter-ion quantification. Figures render through `Plotly` or `Matplotlib` from the same API. The library also reads and writes HUPO Proteomics Standards Initiative (HUPO-PSI) formats and converts spectra to and from other popular Python mass spectrometry packages.
 
-![The spxtacular workflow on one public spectrum (ProteomeXchange dataset PXD000561, scan 17555, peptide VLHPLEGAVVIIFK). Each panel is headed by the method call that produced it: the spectrum as fetched, after denoising, after deconvolution, after conversion to neutral masses and merging of the ions seen at two charge states, and after scoring against the b and y fragment ions from `peptacular`. The code block reproduces the pipeline.](figures/graphical_abstract.png){ #fig:abstract }
+![The spxtacular workflow on one public spectrum (ProteomeXchange dataset PXD000561, scan 17555, peptide VLHPLEGAVVIIFK). Each panel is headed by the method call that produced it: the spectrum as fetched, after denoising, after deconvolution, after conversion to neutral masses and merging of the ions seen at two charge states, and after scoring against the b and y fragment ions from `peptacular`. The code block reproduces the pipeline.\label{fig:abstract}](figures/graphical_abstract.png)
 
 # Statement of need
 
@@ -88,7 +88,7 @@ spxtacular already supports ongoing research and a public tool. A study of trans
 
 # AI usage disclosure
 
-During the preparation of this work, the authors used generative AI models from Anthropic (Claude via Claude Code), Google (Gemini via Antigravity) and OpenAI (ChatGPT and Codex), along with their respective web chat interfaces. These tools assisted with code implementation, testing, documentation and manuscript drafting and editing. Human authors made all primary architectural and design decisions, and thoroughly reviewed, modified and validated all AI-generated code and text through manual inspection and automated tests. The authors take full responsibility for the software and the publication.
+The authors used Anthropic Claude Sonnet 5.5 and Claude Opus 5.5 through Claude Code, OpenAI GPT-6.2 Astra through ChatGPT and Codex, and Google Gemini 4 Neon through Antigravity. These tools assisted with code implementation, refactoring, test scaffolding, documentation, and manuscript drafting and editing. The human authors made all architectural and design decisions, and reviewed, modified and validated all AI-generated code and text through manual inspection and the automated test suite. The authors take full responsibility for the software and the publication.
 
 # Author contributions
 
