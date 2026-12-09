@@ -12,11 +12,10 @@ works on its own, because the setup block's imports satisfy every later block on
 page -- a block that uses ``Spectrum`` without importing it passes here and raises
 ``NameError`` for a reader who copies that one block. Thirty blocks were in exactly
 that state until 2026-11-05 (a JOSS review item), and this test was green throughout.
-Finding them needs a per-block check instead: extract each block with
-``pytest_examples.find_examples`` and report the names it loads but neither imports nor
-assigns that an earlier block on the same page imported. Keep the imports repeated in
-every block; the data each page's setup block defines is deliberately shared, and the
-pages say so.
+:func:`test_each_block_imports_the_names_it_uses` is the per-block check that finds
+them: it reports the names a block loads but neither imports nor binds that an earlier
+block on the same page imported. Keep the imports repeated in every block; the data
+each page's setup block defines is deliberately shared, and the pages say so.
 
 Examples run in a scratch directory that links the shipped fixtures under
 ``tests/data``, so files an example writes (``spectrum.html``, ``scan_001.npz``, ...)
@@ -26,6 +25,7 @@ its non-interactive backend, because a test run has no browser and no display.
 
 from __future__ import annotations
 
+import ast
 import shutil
 from collections.abc import Iterator
 from pathlib import Path
@@ -181,3 +181,60 @@ def test_unexecuted_blocks_give_a_known_reason(page: Path) -> None:
         if not title:
             continue
         assert title in _REASONS, f"{example}: unknown fence title {title!r}; expected one of {sorted(NOT_EXECUTED)}"
+
+
+def _imported(tree: ast.Module) -> set[str]:
+    """The names a block's import statements bind (``import a.b`` binds ``a``)."""
+    names: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            names.update(alias.asname or alias.name.split(".")[0] for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            names.update(alias.asname or alias.name for alias in node.names if alias.name != "*")
+    return names
+
+
+def _bound(tree: ast.Module) -> set[str]:
+    """Every name the block binds anywhere: imports, assignments, loop and ``with`` targets,
+    comprehension targets, ``def``/``class`` names, parameters and ``except ... as`` names.
+
+    Counting a name bound anywhere in the block, whatever its scope, can only hide a
+    missing import, never invent one."""
+    names = _imported(tree)
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name) and not isinstance(node.ctx, ast.Load):
+            names.add(node.id)
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            names.add(node.name)
+        elif isinstance(node, ast.arg):
+            names.add(node.arg)
+        elif isinstance(node, (ast.ExceptHandler, ast.MatchAs, ast.MatchStar)) and node.name:
+            names.add(node.name)
+    return names
+
+
+def _loaded(tree: ast.Module) -> set[str]:
+    return {node.id for node in ast.walk(tree) if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load)}
+
+
+@pytest.mark.parametrize("page", PAGES, ids=lambda path: path.name)
+def test_each_block_imports_the_names_it_uses(page: Path) -> None:
+    """A block that uses a name an earlier block on the page imported imports it too.
+
+    :func:`test_page_examples` cannot see this, because it runs a page in one shared
+    namespace (see the module docstring). Data a setup block defines (``spectrum``,
+    ``reader``, ...) is meant to be shared, so only names that some earlier block got from
+    an ``import`` are checked: a reader who copies one block gets a ``NameError`` for
+    exactly those.
+    """
+    imported_so_far: set[str] = set()
+    missing: list[str] = []
+    for example in _examples(page):
+        if _title(example) in _REASONS:
+            continue
+        tree = ast.parse(example.source)
+        unbound = sorted((_loaded(tree) - _bound(tree)) & imported_so_far)
+        if unbound:
+            missing.append(f"{example}: uses {', '.join(unbound)} without importing")
+        imported_so_far |= _imported(tree)
+    assert not missing, "\n".join(missing)
