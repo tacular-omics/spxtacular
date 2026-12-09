@@ -254,7 +254,7 @@ entropy_similarity(query, reference, tolerance=0.02)           # 0-1; 0.692 for 
 |---|---|
 | `cosine` | The standard spectral dot product: sqrt-transformed intensities, unit-normalised, peaks matched one-to-one |
 | `modified_cosine` | Cosine that also matches peaks displaced by the precursor mass difference — the GNPS molecular-networking metric |
-| `entropy_similarity` | Unweighted entropy similarity with one-to-one greedy peak alignment |
+| `entropy_similarity` | Entropy similarity with one-to-one greedy peak alignment; unweighted by default, `weighted=True` for the entropy-weighted variant of Li et al. (2021) |
 
 All three are symmetric, scale-invariant, and bounded in `[0, 1]`: identical spectra score 1,
 spectra with no shared peaks score 0.
@@ -284,10 +284,15 @@ The precursor m/z of each spectrum comes from its first precursor (`spectrum.pre
 spectrum's own value; a spectrum with no precursor and no explicit m/z raises `SpxtacularError`
 naming that side. It reduces exactly to `cosine` when the two precursors are equal.
 
-`entropy_similarity` uses the unweighted entropy expression. It does not apply
-entropy-dependent intensity weights or automatically remove precursor and noise peaks.
-Negative intensities are clipped to zero and each spectrum is normalized to a probability
-distribution. Preprocess both inputs consistently. The
+`entropy_similarity` uses the unweighted entropy expression by default; `weighted=True`
+scores the entropy-weighted variant the method was introduced with (Li, Y., Kind, T., Folz,
+J. et al., "Spectral entropy outperforms MS/MS dot product similarity for small-molecule
+compound identification", *Nature Methods* 18, 1524-1531, 2021,
+https://doi.org/10.1038/s41592-021-01331-z): when a spectrum's natural-log Shannon entropy
+is below 3, its normalized intensities are each raised to `w = 0.25 + 0.25 * S` and
+renormalized, and at or above 3 they are left unchanged. Neither variant automatically
+removes precursor or noise peaks. Negative intensities are clipped to zero and each spectrum
+is normalized to a probability distribution. Preprocess both inputs consistently. The
 [MS Entropy reference](https://msentropy.readthedocs.io/en/latest/classical_entropy_similarity.html)
 distinguishes weighted and unweighted variants and documents its own cleaning defaults.
 The tests include independent values for unambiguous peak alignments. They do not establish
