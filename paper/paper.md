@@ -46,13 +46,13 @@ Five Python packages overlap with spxtacular's scope (\autoref{tab:compare}). `P
 | Package | Vendor files | Deconvolution | Peptide scoring | Annotated plots | Per-peak charge and IM | Pyodide |
 |----------------|:---------:|:-------------:|:---------:|:----------:|:------------:|:--------:|
 | Pyteomics | No | No | No | Yes | No | Yes |
-| pyOpenMS | No | Yes | Yes | Partial | Yes | No |
+| pyOpenMS | Yes | Yes | Yes | Yes | Yes | No |
 | ms_deisotope | Yes | Yes | No | Partial | Yes | No |
 | matchms | No | No | No | Partial | No | No |
 | spectrum_utils | No | No | No | Yes | No | No |
 | spxtacular | Yes | Yes | Yes | Yes | Yes | Yes |
 
-Table: Feature coverage of Python mass spectrometry packages at the time of writing. IM, ion mobility. Partial, plotting without fragment-ion labels. \label{tab:compare}
+Table: Feature coverage of Python mass spectrometry packages at the time of writing. IM, ion mobility, stored per peak in the package's spectrum model. Partial, plotting without computed fragment-ion labels. \label{tab:compare}
 
 None of the five covers deconvolution, scoring, and plotting while installing under `Pyodide`, and adding per-peak charge and ion mobility to `matchms` or `spectrum_utils` would change their core spectrum models. We therefore built a separate package that carries these fields from deconvolution through neutral-mass conversion and annotation, with a core that installs under `Pyodide`.
 
