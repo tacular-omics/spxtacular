@@ -31,7 +31,7 @@ bibliography: paper.bib
 
 # Summary
 
-spxtacular is a Python library designed for processing, analyzing, and plotting mass spectra (\autoref{fig:abstract}). A mass spectrometer records spectra as lists of peaks, each defined by a mass-to-charge ratio (m/z), intensity, and, in some cases, instrument-specific values such as ion mobility. spxtacular reads spectra from instrument files, open formats, and public repositories. It removes noise, determines each ion's charge and mass from its isotope pattern, matches peaks to the fragments a candidate molecule should produce, and scores how well that molecule explains the spectrum. Each processing step returns a spectrum, so users can stop at any point to inspect, plot, or save the result.
+spxtacular is a Python library for processing, analyzing, and plotting mass spectra (\autoref{fig:abstract}). A mass spectrometer records spectra as lists of peaks, each defined by a mass-to-charge ratio (m/z), intensity, and, in some cases, instrument-specific values such as ion mobility. spxtacular reads spectra from instrument files, open formats, and public repositories. It removes noise, determines each ion's charge and mass from its isotope pattern, matches peaks to the fragments a candidate molecule should produce, and scores how well that molecule explains the spectrum. Each processing step returns a spectrum, so users can stop at any point to inspect, plot, or save the result.
 
 ![The spxtacular workflow on one public spectrum (peptide VLHPLEGAVVIIFK). Each panel is headed by the method call that produced it: the spectrum as fetched, after denoising, after deconvolution, after conversion to neutral masses and merging of the ions seen at two charge states, and after scoring against the b and y fragment ions from `peptacular`. The code block reproduces the pipeline. USI: `mzspec:PXD000561:Adult_Frontalcortex_bRP_Elite_85_f09:scan:17555`.\label{fig:abstract}](figures/workflow.png)
 
@@ -54,7 +54,7 @@ Five Python packages overlap with spxtacular's scope (\autoref{tab:compare}). `P
 
 Table: Feature coverage of Python mass spectrometry packages at the time of writing. IM, ion mobility, stored per peak in the package's spectrum model. Partial, plotting without computed fragment-ion labels. \label{tab:compare}
 
-None of the five covers deconvolution, scoring, and plotting while installing under `Pyodide`, and adding per-peak charge and ion mobility to `matchms` or `spectrum_utils` would change their core spectrum models. We therefore built a separate package that carries these fields from deconvolution through neutral-mass conversion and annotation, with a core that installs under `Pyodide`.
+`pyOpenMS` comes closest, but it is a large compiled framework that users extend in C++, and adding per-peak charge and ion mobility to `matchms` or `spectrum_utils` would change their core spectrum models. We therefore built a focused package that users extend in Python, which carries these fields from deconvolution through neutral-mass conversion and annotation and installs under `Pyodide`.
 
 # Software design
 
