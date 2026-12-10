@@ -8,7 +8,7 @@ import textwrap
 import numpy as np
 import pytest
 
-from spxtacular import MsnSpectrum, MspReader, Precursor, Reader, Spectrum, SpectrumType, write_msp
+from spxtacular import MsnSpectrum, MspReader, Precursor, Reader, Spectrum, SpectrumType, SpxtacularError, write_msp
 
 # A NIST/SpectraST-style peptide library record: charge rides on the Name,
 # everything else hides in Comment key=value pairs, "Num peaks" is lowercase,
@@ -98,6 +98,47 @@ def test_mona_metabolomics_dialect(two_dialects):
     assert spec.rt == 5.43  # verbatim — no unit guessing
     assert spec.collision_energy == 35.0  # "35 eV"
     assert len(spec) == 2
+
+
+# Collision_energy values that start with an activation name (#133). Real values
+# name the public file they come from.
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        # MassBank-data mFam/MSBNK-mFam-MC01_000025.txt (COLLISION_ENERGY CID 35)
+        ("CID 35", 35.0),
+        # MassBank-data mFam/MSBNK-mFam-MC01_000010.txt (COLLISION_ENERGY HCD 90)
+        ("HCD 90", 90.0),
+        # MassBank-data mFam/MSBNK-mFam-MC06_000008.txt: stepped NCE, first step
+        ("NCE_15_30_47", 15.0),
+        # MoNA export MoNA-export-Pathogen_Box-small.msp (computational-metabolomics/msp2db tests)
+        ("HCD (NCE 20-30-40%)", 20.0),
+        # The four spellings reported in #133
+        ("HCD 35%", 35.0),
+        ("CID 30%", 30.0),
+        ("NCE 28", 28.0),
+        ("hcd35.0", 35.0),
+    ],
+)
+def test_collision_energy_after_activation_name(tmp_path, value, expected):
+    path = tmp_path / "ce.msp"
+    path.write_text(
+        f"Name: peptide\nMW: 1000.0\nComment: Parent=500.0\nCollision_energy: {value}\nNum Peaks: 1\n100.0 10.0\n\n"
+    )
+    assert MspReader(path)[0].collision_energy == expected
+
+
+def test_collision_energy_after_activation_name_in_comment(tmp_path):
+    path = tmp_path / "ce.msp"
+    path.write_text('Name: peptide\nComment: Parent=500.0 CE="HCD 35%"\nNum Peaks: 1\n100.0 10.0\n')
+    assert MspReader(path)[0].collision_energy == 35.0
+
+
+def test_collision_energy_without_a_number_still_raises(tmp_path):
+    path = tmp_path / "ce.msp"
+    path.write_text("Name: peptide\nCollision_energy: HCD\nNum Peaks: 1\n100.0 10.0\n")
+    with pytest.raises(SpxtacularError, match="could not parse Collision_energy"):
+        MspReader(path)[0]
 
 
 def test_negative_ion_mode(tmp_path):
