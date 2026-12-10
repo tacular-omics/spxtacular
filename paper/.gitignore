@@ -2,8 +2,8 @@
 paper.pdf
 jats/
 
-# Fonts for the graphical abstract: fetched by `just paper-fonts` from pinned
+# Fonts for the workflow figure: fetched by `just paper-fonts` from pinned
 # releases, with their checksums in the justfile, rather than committed.
 abstract/fonts/
 # draw.py writes a vector copy beside the PNG; only the PNG goes in the paper.
-figures/graphical_abstract.pdf
+figures/workflow.pdf

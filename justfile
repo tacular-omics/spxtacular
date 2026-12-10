@@ -48,7 +48,7 @@ docs-build:
 benchmark:
     uv run --locked python benchmarks/deconvolution.py
 
-# Fetch the two fonts the graphical abstract is set in. Both are SIL OFL and are
+# Fetch the two fonts the workflow figure is set in. Both are SIL OFL and are
 # downloaded from a pinned release rather than committed; the checksums are the
 # releases' own zips, so a changed file stops the build instead of restyling the figure.
 paper-fonts:
@@ -74,9 +74,9 @@ paper-fonts:
     fetch https://github.com/JetBrains/JetBrainsMono/releases/download/v2.304/JetBrainsMono-2.304.zip \
         jbm.zip 6f6376c6ed2960ea8a963cd7387ec9d76e3f629125bc33d1fdcd7eb7012f7bbf j
 
-# Draw the graphical abstract from the cached pipeline output in paper/abstract/data
+# Draw the workflow figure (Figure 1) from the cached pipeline output in paper/abstract/data
 paper-figure: paper-fonts
-    uv run --locked python paper/abstract/draw.py paper/figures/graphical_abstract
+    uv run --locked python paper/abstract/draw.py paper/figures/workflow
 
 # Re-run the real pipeline and refresh paper/abstract/data/stages.json. Needs network:
 # it fetches two public spectra by USI. The figure's numbers come from this file, so
@@ -107,16 +107,16 @@ paper-preflight: paper
     test -s paper/paper.bib
     test -s paper/abstract/draw.py
     test -s paper/abstract/data/stages.json
-    test -s paper/figures/graphical_abstract.png
-    test paper/figures/graphical_abstract.png -nt paper/abstract/data/stages.json
+    test -s paper/figures/workflow.png
+    test paper/figures/workflow.png -nt paper/abstract/data/stages.json
     # `paper` has just redrawn the figure, so the committed PNG must now be
     # unchanged: that is what proves the file in the paper is the one draw.py
     # produces from the committed stages.json, and not a hand-edited image.
     # Comparing a fresh redraw against the working tree instead would compare two
     # fresh redraws, since paper-figure overwrites the file first, and could never fail.
-    if ! git diff --quiet -- paper/figures/graphical_abstract.png; then
-        echo "paper/figures/graphical_abstract.png differs from a redraw by paper/abstract/draw.py" >&2
-        echo "commit the redrawn figure, or restore it with: git checkout -- paper/figures/graphical_abstract.png" >&2
+    if ! git diff --quiet -- paper/figures/workflow.png; then
+        echo "paper/figures/workflow.png differs from a redraw by paper/abstract/draw.py" >&2
+        echo "commit the redrawn figure, or restore it with: git checkout -- paper/figures/workflow.png" >&2
         exit 1
     fi
     just paper-wordcount
