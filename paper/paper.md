@@ -60,7 +60,7 @@ Table: Feature coverage of Python mass spectrometry packages at the time of writ
 
 The core `Spectrum` class stores m/z, intensity, and optional peak metadata in parallel `NumPy` arrays, rather than as per-peak objects. This structure enables vectorized operations and direct interoperability with `NumPy` [@harris2020numpy] and `pandas` [@mckinney2010pandas], but it requires keeping all arrays aligned. By default, processing methods return a new `Spectrum`, so each step's output remains available for inspection at the cost of a copy of every peak array, though `inplace=True` modifies the input instead. A `SpectrumType` attribute marks each spectrum as profile, centroid, or deconvoluted. Keeping one class simplifies method chaining, but invalid operations fail at runtime rather than in a type checker.
 
-The companion package `tacular` [@tacular] provides physical constants and element data, keeping the core library focused on spectrum processing. spxtacular requires only `NumPy`, `pandas`, `Plotly`, `tacular`, `peptacular`, and `paftacular`, and has no compiled extensions of its own. The tradeoff is slower deconvolution, which the optional `numba` extra speeds up through just-in-time compilation. Other optional extras include the mzML, Bruker, and Thermo readers, the `Matplotlib` backend, and the `matchms`, `spectrum_utils`, and `spectrl` converters.
+The companion package `tacular` [@tacular] provides physical constants and element data. spxtacular requires only `NumPy`, `pandas`, `Plotly`, `tacular`, `peptacular`, and `paftacular`, and has no compiled extensions of its own. The tradeoff is slower deconvolution, which the optional `numba` extra speeds up through just-in-time compilation. Other optional extras include the mzML, Bruker, and Thermo readers, the `Matplotlib` backend, and the `matchms`, `spectrum_utils`, and `spectrl` converters.
 
 ## Figures
 
@@ -80,11 +80,11 @@ Isobaric labels such as TMT [@thompson2003tmt], TMTpro [@li2020tmtpro], and iTRA
 
 ## Readers
 
-A single reader interface opens Bruker timsTOF `.d` directories, mzML [@martens2011mzml] files, Thermo `.raw` files, and MGF, MS2 [@mcdonald2004ms2], or MSP peak lists. It automatically selects the parser based on the file suffix. Every parser returns a `Spectrum` with acquisition metadata attached. Users can fetch spectra by scan number or native identifier, so search-engine results link directly back to their spectra. spxtacular parses MGF, MS2, and MSP itself. Optional companion packages handle mzML and Bruker data: `mzmlpy` [@mzmlpy] reads mzML files and `tdfpy` [@tdfpy] decodes `.d` directories without Bruker's native library. For Thermo `.raw` files, `fisher-py` [@fisherpy] wraps Thermo's .NET `RawFileReader`.
+A single reader interface opens Bruker timsTOF `.d` directories, mzML [@martens2011mzml] files, Thermo `.raw` files, and MGF, MS2 [@mcdonald2004ms2], or MSP peak lists. It automatically selects the parser based on the file suffix. Every parser returns a `Spectrum` with acquisition metadata attached. Users can fetch spectra by scan number or native identifier, so search-engine results link directly back to their spectra. Optional companion packages handle mzML and Bruker data: `mzmlpy` [@mzmlpy] reads mzML files and `tdfpy` [@tdfpy] decodes `.d` directories without Bruker's native library. For Thermo `.raw` files, `fisher-py` [@fisherpy] wraps Thermo's .NET `RawFileReader`.
 
 ## Interoperability
 
-Community standards and direct converters connect spxtacular to the wider mass spectrometry ecosystem. To annotate peptide spectra, `peptacular` [@peptacular] reads peptides written in ProForma [@leduc2022proforma] and generates their fragment ions, and `paftacular` [@paftacular] labels each matched peak in mzPAF [@klein2024mzpaf]. Spectral libraries in mzSpecLib 1.0 [@klein2024mzpaf] use the same labels, so spxtacular can save annotated spectra to a library and load them back. Beyond local files, public spectra load directly from PRIDE, MassIVE, PeptideAtlas, and jPOST by Universal Spectrum Identifier [@deutsch2021usi], and the optional `spectrl` package [@spectrl] encodes and decodes spectra as a URL-safe token for sharing.
+To annotate peptide spectra, `peptacular` [@peptacular] reads peptides written in ProForma [@leduc2022proforma] and generates their fragment ions, and `paftacular` [@paftacular] labels each matched peak in mzPAF [@klein2024mzpaf]. Spectral libraries in mzSpecLib 1.0 [@klein2024mzpaf] use the same labels, so spxtacular can save annotated spectra to a library and load them back. Beyond local files, public spectra load directly from PRIDE, MassIVE, PeptideAtlas, and jPOST by Universal Spectrum Identifier [@deutsch2021usi], and the optional `spectrl` package [@spectrl] encodes and decodes spectra as a URL-safe token for sharing.
 
 Converters move spectra between spxtacular, `matchms` [@huber2020matchms], and `spectrum_utils` [@bittremieux2023spectrumutils]. Conversion to `matchms` stores per-peak charge, isotope score, and ion mobility in its metadata, so these fields survive a round trip even after `matchms` filters remove peaks. `spectrum_utils` has a narrower spectrum model, so that conversion warns about any field it drops. Users can therefore adopt spxtacular for any of its stages, such as deconvolution or scoring, within an existing `matchms` or `spectrum_utils` pipeline.
 
@@ -94,7 +94,7 @@ An ongoing study of transthyretin amyloidosis uses spxtacular to analyze lysine 
 
 # AI usage disclosure
 
-The authors used Claude Sonnet 5.5 and Claude Opus 5.5 (Claude Code), GPT-6.2 Astra (ChatGPT and Codex), and Gemini 4 Neon (Antigravity) for code implementation, refactoring, test scaffolding, documentation, and manuscript drafting and editing. The authors made all architectural and design decisions and reviewed, modified, and validated all AI-generated code and text through manual inspection and the automated test suite.
+The authors used Claude Sonnet 5.5 and Claude Opus 5.5 (Claude Code), GPT-6.2 Astra (ChatGPT and Codex), and Gemini 4 Neon (Antigravity) for code implementation, refactoring, test scaffolding, documentation, and manuscript drafting and editing. The authors made all architectural and design decisions and reviewed, modified, and validated all AI-generated code and text.
 
 # Acknowledgements
 
