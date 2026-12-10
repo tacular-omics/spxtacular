@@ -43,14 +43,14 @@ Mass spectrometry search and quantification pipelines process spectra in bulk an
 
 Five Python packages overlap with spxtacular's scope (\autoref{tab:compare}). `Pyteomics` [@levitsky2019pyteomics] provides file parsers and peptide-level utilities. `pyOpenMS` [@rost2014pyopenms] binds the C++ `OpenMS` library and offers the broadest collection of algorithms. `ms_deisotope` [@msdeisotope] specializes in averagine-based [@senko1995averagine] deisotoping and charge-state deconvolution. `matchms` [@huber2020matchms] targets composable processing and spectral similarity, and `spectrum_utils` [@bittremieux2023spectrumutils] handles filtering, fragment annotation, and plotting.
 
-| Package | Vendor files | Deconvolution | Peptide scoring | Annotated plots | Per-peak metadata | Pyodide |
+|Package|Vendor files|Deconvolution|Peptide scoring|Annotated plots|Per-peak metadata|Pyodide|
 |----------------|:---------:|:-------------:|:---------:|:----------:|:-----------:|:--------:|
-| Pyteomics | No | No | No | Yes | No | Yes |
-| pyOpenMS | Yes | Yes | Yes | Yes | Yes | No |
-| ms_deisotope | Yes | Yes | No | Partial | Yes | No |
-| matchms | No | No | No | Partial | No | No |
-| spectrum_utils | No | No | No | Yes | No | No |
-| spxtacular | Yes | Yes | Yes | Yes | Yes | Yes |
+|Pyteomics|No|No|No|Yes|No|Yes|
+|pyOpenMS|Yes|Yes|Yes|Yes|Yes|No|
+|ms_deisotope|Yes|Yes|No|Partial|Yes|No|
+|matchms|No|No|No|Partial|No|No|
+|spectrum_utils|No|No|No|Yes|No|No|
+|spxtacular|Yes|Yes|Yes|Yes|Yes|Yes|
 
 Table: Feature coverage of Python mass spectrometry packages at the time of writing. Per-peak metadata, charge and ion mobility stored per peak in the package's spectrum model. Partial, plotting without computed fragment-ion labels. \label{tab:compare}
 
