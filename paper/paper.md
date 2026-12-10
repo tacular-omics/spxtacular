@@ -80,7 +80,7 @@ Isobaric labels such as TMT [@thompson2003tmt], TMTpro [@li2020tmtpro], and iTRA
 
 ## Readers
 
-A single reader interface opens Bruker timsTOF `.d` directories, mzML [@martens2011mzml] files, Thermo `.raw` files, and MGF, MS2 [@mcdonald2004ms2], or MSP peak lists. It automatically selects the parser based on the file suffix. Every parser returns a `Spectrum` with acquisition metadata attached. Users can fetch spectra by scan number or native identifier, so search-engine results link directly back to their spectra. Optional companion packages handle mzML and Bruker data: `mzmlpy` [@mzmlpy] reads mzML files and `tdfpy` [@tdfpy] decodes `.d` directories without Bruker's native library. For Thermo `.raw` files, `fisher-py` [@fisherpy] wraps Thermo's .NET `RawFileReader`.
+A single reader interface opens Bruker timsTOF `.d` directories, mzML [@martens2011mzml] files, Thermo `.raw` files, and MGF, MS2 [@mcdonald2004ms2], or MSP peak lists. Every parser returns a `Spectrum` with acquisition metadata attached. Users can fetch spectra by scan number or native identifier, so search-engine results link directly back to their spectra. Optional companion packages handle mzML and Bruker data: `mzmlpy` [@mzmlpy] reads mzML files and `tdfpy` [@tdfpy] decodes `.d` directories without Bruker's native library. For Thermo `.raw` files, `fisher-py` [@fisherpy] wraps Thermo's .NET `RawFileReader`.
 
 ## Interoperability
 
