@@ -23,7 +23,7 @@ authors:
     corresponding: true
     affiliation: 1
 affiliations:
-  - name: 'The Scripps Research Institute, La Jolla, CA 92037, USA'
+  - name: 'The Scripps Research Institute, La Jolla, CA 92037, United States of America'
     index: 1
 date: '2 December 2026'
 bibliography: paper.bib
@@ -52,7 +52,7 @@ Five Python packages overlap with spxtacular's scope (\autoref{tab:compare}). `P
 |spectrum_utils|No|No|No|Yes|No|No|
 |spxtacular|Yes|Yes|Yes|Yes|Yes|Yes|
 
-Table: Feature coverage of Python mass spectrometry packages at the time of writing. Per-peak metadata, charge and ion mobility stored per peak in the package's spectrum model. Partial, plotting without computed fragment-ion labels. \label{tab:compare}
+Table: Feature coverage of Python mass spectrometry packages at the time of writing. Per-peak metadata: charge and ion mobility stored per peak in the package's spectrum model. Partial: plotting without computed fragment-ion labels. \label{tab:compare}
 
 `pyOpenMS` comes closest, but it is a large compiled framework that users extend in C++. Adding per-peak charge and ion mobility to `matchms` or `spectrum_utils` would change their core spectrum models, and both require `numba`, which `Pyodide`, a Python runtime for web browsers, does not provide. We therefore built a focused package that users extend in Python. It carries these fields from deconvolution through neutral-mass conversion and annotation, and its core installs under `Pyodide`.
 
@@ -90,7 +90,7 @@ Converters move spectra between spxtacular, `matchms` [@huber2020matchms], and `
 
 # Research impact statement
 
-An ongoing study of transthyretin amyloidosis uses spxtacular to analyze lysine accessibility, which the study measures by labeling exposed lysines on the folded protein with isotopically distinct tags [@son2023cpp]. When a peptide's two lysines carry different tags, the tags can appear in either order, yielding two peptidoforms that co-elute and share one fragment spectrum; spxtacular estimates the proportion of each. Preliminary results were presented at ASMS 2026 [@pankow2026asms]. spxtacular also powers the processing and plotting in the public [Spectra web viewer](https://spectra.tacular.dev/). It turns a spectrum into a link the viewer decodes in the browser, so users can share or cite a spectrum without attaching a file. No other manuscript describes spxtacular.
+An ongoing study of transthyretin amyloidosis uses spxtacular to analyze lysine accessibility, which the study measures by labeling exposed lysines on the folded protein with isotopically distinct tags [@son2023cpp]. When a peptide's two lysines carry different tags, the tags can appear in either order, yielding two peptidoforms that co-elute and share one fragment spectrum; spxtacular estimates the proportion of each. Preliminary results were presented at the 2026 conference of the American Society for Mass Spectrometry [@pankow2026asms]. spxtacular also powers the processing and plotting in the public [Spectra web viewer](https://spectra.tacular.dev/). It turns a spectrum into a link the viewer decodes in the browser, so users can share or cite a spectrum without attaching a file. No other manuscript describes spxtacular.
 
 # AI usage disclosure
 
