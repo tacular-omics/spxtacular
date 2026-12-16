@@ -354,6 +354,22 @@ def test_parse_usi_errors_unchanged(usi: str, message: str) -> None:
         parse_usi(usi)
 
 
+@pytest.mark.parametrize(
+    ("usi", "run", "index"),
+    [
+        # Section 3.3.4 allows any character in a run name, a leading colon included.
+        ("mzspec:PXD1::a:scan:5", ":a", "5"),
+        # The run ends at the first index flag followed by a valid index, not at the first flag.
+        ("mzspec:PXD1:run:scan:abc:scan:5", "run:scan:abc", "5"),
+        ("mzspec:PXD1:a:scan:-5:scan:6", "a:scan:-5", "6"),
+    ],
+)
+def test_parse_usi_run_absorbs_segments_before_the_first_valid_index(usi: str, run: str, index: str) -> None:
+    """These raised before #138; a run with a colon is now read to the first valid index."""
+    parsed = parse_usi(usi)
+    assert (parsed.run, parsed.index_flag, parsed.index) == (run, "scan", index)
+
+
 def test_parse_usi_matches_the_plain_split_whenever_the_run_has_no_colon() -> None:
     """Every USI that parsed before (run without a colon) gives the same components as before."""
     for flag in ("scan", "index", "nativeId", "trace", "SCAN"):

@@ -161,7 +161,12 @@ dev = [
     # `Page.navigate`, which reorders the readiness signals `navigate()` waits on, so kaleido
     # can evaluate `kaleido_scopes.plotly(...)` before the page it navigated to has defined
     # that name. Lift this cap when a kaleido release fixes that, not merely when one appears.
-    "kaleido>=1.0,<1.5.3",
+    # Dependabot lifted it to <1.5.3 (#148) without that check; restored 2026-12-15. kaleido 1.5.2
+    # rewrites `navigate()` to wait for the load event and the default execution context of
+    # its own navigation (frameId/loaderId), which looks like the fix, but it is unmeasured: CI
+    # cannot show it, because `save_figure` silently retries this error up to 3 times and the
+    # suite makes one real export per job. Lift it after a repeat of the runner measurement above.
+    "kaleido>=1.0,<1.5.1",
     "mkdocs>=1.6.1",
     "mkdocs-material>=9.7.5",
     "matchms>=0.30",
