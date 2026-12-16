@@ -93,7 +93,8 @@ def test_blocking_numba_does_not_leak_into_later_tests() -> None:
     Without this, whichever implementation gets exercised depends on test
     collection order, and the JIT path silently stops being covered at all.
     """
-    numba = pytest.importorskip("numba")
+    pytest.importorskip("numba")
+    import numba.core.registry
 
     import spxtacular.decon.scored as scored_mod
 

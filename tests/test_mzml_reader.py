@@ -89,6 +89,7 @@ def test_native_mzml_dtypes_convert_to_independent_float64_arrays(tmp_path, dtyp
     path.write_text(body[:start] + "".join(arrays) + body[end:], encoding="utf-8")
     with mzp.Mzml(path, in_memory=False) as reader:
         raw = reader.spectra[0]
+        assert raw.mz is not None and raw.intensity is not None
         assert raw.mz.dtype == np.dtype(dtype)
         assert raw.intensity.dtype == np.dtype(dtype)
         converted = MzmlReader._parse_spectrum(raw)
