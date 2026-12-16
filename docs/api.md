@@ -2584,6 +2584,7 @@ entropy_similarity(
     *,
     tolerance: float = 0.02,
     tolerance_unit: Literal["da", "ppm"] = "da",
+    weighted: bool = False,
 ) -> float
 ```
 
@@ -2591,7 +2592,8 @@ All three return values in `[0, 1]`, accept unsorted spectra, and use one-to-one
 `modified_cosine()` also considers the precursor-mass displacement. Called as
 `modified_cosine(a, b)`, it takes each spectrum's precursor m/z from its first precursor; an
 explicit `query_precursor_mz` or `reference_precursor_mz` overrides the spectrum's own, and a
-spectrum with neither raises `SpxtacularError`. Full documentation:
+spectrum with neither raises `SpxtacularError`. `entropy_similarity()` is unweighted by
+default; `weighted=True` scores the entropy-weighted variant of Li et al. (2021). Full documentation:
 [Spectrum-to-spectrum similarity](scoring.md#spectrum-to-spectrum-similarity).
 
 ---

@@ -57,8 +57,24 @@ User-visible changes only; implementation details belong in commits and pull req
   `mzspec:PXD000561:run:with:colon:scan:17555:VLHPLEGAVVIIFK/2` gives run `run:with:colon`, index
   flag `scan` and index `17555` instead of raising "Unknown index flag 'with'". The run ends at the
   first `:scan:`, `:index:`, `:nativeId:` or `:trace:` that is followed by a valid index, and a
-  `[subFolder]` prefix (section 3.6.1) may hold colons too. A USI whose run has no colon parses
-  exactly as before, and a USI that still cannot be read raises the same error as before (#138).
+  `[subFolder]` prefix (section 3.6.1) may hold colons too. A USI that parsed before parses
+  exactly as before. A USI that raised before now parses if some `:<index flag>:` in it is followed
+  by a valid index, with everything ahead of that flag as the run, because section 3.3.4 allows any
+  character in a run name: `mzspec:PXD1::a:scan:5` gives run `:a`. One with no such flag still
+  raises the same error as before (#138).
+- Invalid inputs to `from_matchms()` and `to_spectrum_utils()` now report the received type
+  and missing attributes in their error messages.
+- An mzML ion-mobility array whose element declares no unit is now typed from its own
+  PSI-MS term, for the three terms whose CV definition states the unit of the values:
+  `MS:1003006`, `MS:1003008` and `MS:1003155`, each "reported in volt-second per square
+  centimeter" (psi-ms.obo 4.2.17). Such an array now reads as `im_type="ook0"` instead of
+  the generic `"im"`. **Who sees a difference:** anyone reading a file that carries one of
+  those three terms without repeating its unit gets a more specific `im_type` than before,
+  and no values move (that unit is the one `"ook0"` is already in, so nothing is
+  converted). Unchanged: the CV's other six ion-mobility array terms, which name both
+  millisecond and second or name those while being defined as mobility values, and a
+  precursor drift time (`MS:1002476`) with no declared unit, because that term's definition
+  states no unit and no source says what an absent unit means.
 
 ### Documentation
 
@@ -80,22 +96,6 @@ User-visible changes only; implementation details belong in commits and pull req
   that the per-peak `charge` array is MGF only or that `activation_type`, `injection_time` and
   `total_ion_current` survive MS2 only. No behaviour change. Thanks to
   [@200msEthan](https://github.com/200msEthan) (#109).
-
-### Fixed
-
-- Invalid inputs to `from_matchms()` and `to_spectrum_utils()` now report the received type
-  and missing attributes in their error messages.
-- An mzML ion-mobility array whose element declares no unit is now typed from its own
-  PSI-MS term, for the three terms whose CV definition states the unit of the values:
-  `MS:1003006`, `MS:1003008` and `MS:1003155`, each "reported in volt-second per square
-  centimeter" (psi-ms.obo 4.2.17). Such an array now reads as `im_type="ook0"` instead of
-  the generic `"im"`. **Who sees a difference:** anyone reading a file that carries one of
-  those three terms without repeating its unit gets a more specific `im_type` than before,
-  and no values move (that unit is the one `"ook0"` is already in, so nothing is
-  converted). Unchanged: the CV's other six ion-mobility array terms, which name both
-  millisecond and second or name those while being defined as mobility values, and a
-  precursor drift time (`MS:1002476`) with no declared unit, because that term's definition
-  states no unit and no source says what an absent unit means.
 
 ## [0.10.0] (2026-11-16)
 
