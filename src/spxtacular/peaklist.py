@@ -67,7 +67,7 @@ _COMMENT_PREFIXES = "#;!/"
 
 _FLOAT_RE = re.compile(r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
 _INT_RE = re.compile(r"[-+]?\d+")
-# Unsigned: in "HCD-35" or "20-30-40" the dash joins words, it is not a minus sign.
+# Unsigned: after a word, as in "HCD-35", the dash joins words, it is not a minus sign.
 _ENERGY_RE = re.compile(r"(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
 _CHARGE_RE = re.compile(r"^([-+]?)(\d+)([-+]?)$")
 # Peak lines are whitespace separated; some writers use commas.
@@ -169,12 +169,17 @@ def _first_float(text: str, *, field_name: str, path: Path, line_no: int) -> flo
 
 
 def _first_energy(text: str, *, field_name: str, path: Path, line_no: int) -> float:
-    """First number anywhere in a collision-energy value.
+    """Collision energy from a value, with or without an activation name.
 
-    Libraries often put the activation name first: ``"HCD 35%"``, ``"CID 35"``,
+    A value that starts with a number keeps it, sign included (``"-35"`` is
+    -35.0). Otherwise the first number anywhere is taken, because libraries
+    often put the activation name first: ``"HCD 35%"``, ``"CID 35"``,
     ``"NCE_15_30_47"``, ``"HCD (NCE 20-30-40%)"``. A stepped energy keeps its
-    first step. Collision energies are never negative, so a dash is not a sign.
+    first step.
     """
+    match = _FLOAT_RE.match(text.strip())
+    if match is not None:
+        return float(match.group())
     match = _ENERGY_RE.search(text)
     if match is None:
         raise SpxtacularError(f"{path}:{line_no}: could not parse {field_name} from {text!r}")

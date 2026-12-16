@@ -46,7 +46,8 @@ User-visible changes only; implementation details belong in commits and pull req
 
 - `MspReader` now reads a `Collision_energy` (or `Comment CE=`) that starts with an activation
   name, such as `HCD 35%`, `CID 35`, `NCE 28`, `hcd35.0` or `HCD (NCE 20-30-40%)`. The first
-  number is the energy; a stepped energy keeps its first step. These values used to raise
+  number is the energy; a stepped energy keeps its first step. A value that already starts with
+  a number keeps it, so `-35` is still -35.0. These values used to raise
   "could not parse Collision_energy" (#133).
 - `MgfReader`, `Ms2Reader` and `MspReader` now read a file that starts with a UTF-8 byte
   order mark, plain or gzipped. The mark used to stick to the first line, so an MGF file

@@ -118,6 +118,10 @@ def test_mona_metabolomics_dialect(two_dialects):
         ("CID 30%", 30.0),
         ("NCE 28", 28.0),
         ("hcd35.0", 35.0),
+        # A value that already starts with a number keeps it, sign included:
+        # SCIEX negative-mode libraries record negative collision energies.
+        ("-35", -35.0),
+        ("35 eV", 35.0),
     ],
 )
 def test_collision_energy_after_activation_name(tmp_path, value, expected):
