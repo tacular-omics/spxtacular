@@ -1,7 +1,7 @@
 __version__ = "0.10.0"
 
 from .calibration import CalibrationProvenance, recalibrate
-from .chromatogram import Chromatogram, extract_chromatogram, extract_xic
+from .chromatogram import Chromatogram, ChromatogramPeak, extract_chromatogram, extract_xic
 from .core import MsnSpectrum, Peak, Precursor, Spectrum, SpectrumType
 from .diagnostic import DIAGNOSTIC_IONS, DiagnosticIons, find_diagnostic_ions
 from .enums import (
@@ -124,6 +124,7 @@ __all__ = [
     "extract_xic",
     "extract_chromatogram",
     "Chromatogram",
+    "ChromatogramPeak",
     "profile_centroid_plot",
     "theme",
     "table_view",

@@ -6,6 +6,8 @@ User-visible changes only; implementation details belong in commits and pull req
 
 ### Added
 
+- `Chromatogram.integrate()` returns a `ChromatogramPeak` with the apex, boundaries,
+  height, trapezoidal area and full width at half maximum (#158).
 - `entropy_similarity(..., weighted=True)` scores with the entropy-weighted variant the
   method was introduced with (Li, Y., Kind, T., Folz, J. et al., "Spectral entropy
   outperforms MS/MS dot product similarity for small-molecule compound identification",

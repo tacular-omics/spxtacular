@@ -55,6 +55,18 @@ from .serialization import (
 Aggregate = Literal["sum", "max"]
 
 
+@dataclass(frozen=True, slots=True)
+class ChromatogramPeak:
+    """One integrated peak, with height and area above the selected baseline."""
+
+    apex_rt: float
+    start_rt: float
+    end_rt: float
+    height: float
+    area: float
+    fwhm: float | None
+
+
 @dataclass(slots=True)
 class Chromatogram:
     """Intensity against retention time.
@@ -183,6 +195,84 @@ class Chromatogram:
     def total(self) -> float:
         """Sum of sample intensities, without integration over retention time."""
         return float(self.intensity.sum())
+
+    def integrate(
+        self,
+        rt_min: float | None = None,
+        rt_max: float | None = None,
+        *,
+        baseline: Literal["none", "linear"] = "linear",
+    ) -> ChromatogramPeak | None:
+        """Integrate one peak around the most intense sample in the window.
+
+        Parameters
+        ----------
+        rt_min, rt_max:
+            Inclusive limits. On each unspecified side, walk from the apex
+            until intensity rises or the trace ends.
+        baseline:
+            ``"linear"`` subtracts the line through the boundary samples and clips
+            negative residuals to zero. ``"none"`` uses the measured intensities.
+
+        Returns
+        -------
+        ChromatogramPeak or None
+            Trapezoidal area is in intensity × seconds, or intensity × scans when
+            ``meta["rt_unit"] == "scan_index"``. Full width at half maximum is
+            interpolated linearly, or ``None`` if either crossing is missing.
+            Returns ``None`` for an empty window or no positive peak above baseline.
+        """
+        if baseline not in ("none", "linear"):
+            raise SpxtacularError(f"baseline must be 'none' or 'linear', got {baseline!r}")
+        if any(bound is not None and not np.isfinite(bound) for bound in (rt_min, rt_max)):
+            raise SpxtacularError("rt_min and rt_max must be finite")
+
+        start = 0 if rt_min is None else int(np.searchsorted(self.rt, rt_min))
+        end = len(self) - 1 if rt_max is None else int(np.searchsorted(self.rt, rt_max, side="right")) - 1
+        if start > end:
+            return None
+        apex = start + int(np.argmax(self.intensity[start : end + 1]))
+        if rt_min is None:
+            start = apex
+            while start > 0 and self.intensity[start - 1] <= self.intensity[start]:
+                start -= 1
+        if rt_max is None:
+            end = apex
+            while end + 1 < len(self) and self.intensity[end + 1] <= self.intensity[end]:
+                end += 1
+
+        rt = self.rt[start : end + 1]
+        y = self.intensity[start : end + 1]
+        if baseline == "linear":
+            if rt[0] == rt[-1]:
+                return None
+            y = np.maximum(y - np.interp(rt, [rt[0], rt[-1]], [y[0], y[-1]]), 0.0)
+        apex = int(np.argmax(y))
+        height = float(y[apex])
+        if height <= 0:
+            return None
+        area = float(np.sum(np.diff(rt) * (y[:-1] + y[1:]) / 2))
+
+        def crossing(step: int) -> float | None:
+            half = height / 2
+            i = apex
+            while 0 <= i + step < len(y):
+                j = i + step
+                if y[j] <= half:
+                    fraction = (half - y[i]) / (y[j] - y[i])
+                    return float(rt[i] + fraction * (rt[j] - rt[i]))
+                i = j
+            return None
+
+        left, right = crossing(-1), crossing(1)
+        return ChromatogramPeak(
+            apex_rt=float(rt[apex]),
+            start_rt=float(rt[0]),
+            end_rt=float(rt[-1]),
+            height=height,
+            area=area,
+            fwhm=None if left is None or right is None else right - left,
+        )
 
 
 def _rt_of(spectrum: Spectrum, index: int) -> float:
