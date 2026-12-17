@@ -38,7 +38,7 @@ from spxtacular import (
     PROTONATED, DEPROTONATED, SODIATED, AMMONIATED,
     IONIZATION_MODELS, resolve_ionization_model,
     # Run-level extraction
-    Chromatogram, extract_chromatogram, extract_xic,
+    Chromatogram, ChromatogramPeak, extract_chromatogram, extract_xic,
     # Visualization
     plot_spectrum, mirror_plot, annotate_spectrum, mass_error_plot, facet_plot,
     sequence_coverage_plot, profile_centroid_plot, reporter_ion_plot,
@@ -1559,6 +1559,13 @@ Chromatogram(
     tolerance_unit: str | None = None,
     meta: dict = ...,
 )
+
+Chromatogram.integrate(
+    rt_min: float | None = None,
+    rt_max: float | None = None,
+    *,
+    baseline: Literal["none", "linear"] = "linear",
+) -> ChromatogramPeak | None
 
 extract_chromatogram(
     spectra: Iterable[Spectrum],

@@ -574,3 +574,23 @@ actually did.
 
 A flat apex counts as one peak: requiring a strict `prev < curr > next` would discard any peak
 whose maximum spans two or more equal samples, which is routine in quantised or saturated data.
+
+## Integrating a chromatogram peak
+
+For a chromatogram such as a trace from `extract_xic()`, `integrate()` walks from the
+highest sample to the local minima on either side. Set `rt_min` or `rt_max` to choose
+either boundary yourself. The default linear baseline connects the boundary samples.
+
+```python
+import numpy as np
+import spxtacular as spx
+
+trace = spx.Chromatogram(rt=np.array([0., 1., 4.]), intensity=np.array([2., 9., 6.]))
+peak = trace.integrate()
+assert peak is not None
+print(peak.area, peak.fwhm)  # 12.0 2.0
+```
+
+Use `baseline="none"` to integrate the raw signal. Area is in intensity × seconds
+or intensity × scans for a trace with `meta["rt_unit"] == "scan_index"`.
+The full width at half maximum (`fwhm`) is `None` when either crossing is missing.

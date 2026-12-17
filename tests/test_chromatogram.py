@@ -17,6 +17,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from spxtacular import ChromatogramPeak, SpxtacularError
 from spxtacular.chromatogram import Chromatogram, extract_chromatogram, extract_xic
 from spxtacular.core import MsnSpectrum, Spectrum
 from spxtacular.visualization import plot_chromatogram, plot_xic
@@ -310,6 +311,70 @@ class TestChromatogramObject:
         c = Chromatogram(rt=np.zeros(0), intensity=np.zeros(0))
         assert c.apex_rt is None
         assert len(c) == 0
+
+
+class TestChromatogramIntegration:
+    @pytest.mark.parametrize("offset", [0.0, 20.0])
+    def test_gaussian(self, offset: float) -> None:
+        # A = 100, centre = 10, sigma = 2. Area = 200 sqrt(2 pi), FWHM = 2.3548 * 2.
+        rt = np.linspace(0, 20, 101)
+        y = 100 * np.exp(-0.5 * ((rt - 10) / 2) ** 2) + offset
+        peak = Chromatogram(rt, y).integrate()
+        assert peak is not None
+        assert peak.apex_rt == pytest.approx(10, abs=0.2)
+        assert peak.height == pytest.approx(100, rel=0.01)
+        assert peak.area == pytest.approx(200 * np.sqrt(2 * np.pi), rel=0.01)
+        assert peak.fwhm == pytest.approx(4.7096, rel=0.01)
+
+    def test_window_selects_smaller_gaussian(self) -> None:
+        rt = np.linspace(0, 24, 241)
+        y = 50 * np.exp(-0.5 * (rt - 6) ** 2) + 100 * np.exp(-0.5 * (rt - 18) ** 2)
+        peak = Chromatogram(rt, y).integrate(rt_min=1, rt_max=11)
+        assert peak is not None
+        assert (peak.start_rt, peak.apex_rt, peak.end_rt) == (1, 6, 11)
+        # Only the first Gaussian contributes, A = 50 and sigma = 1.
+        assert peak.area == pytest.approx(50 * np.sqrt(2 * np.pi), rel=0.01)
+
+    def test_triangle_on_sloping_baseline(self) -> None:
+        trace = Chromatogram(np.array([0.0, 1.0, 4.0]), np.array([2.0, 9.0, 6.0]))
+        # Subtract 2 + rt. Triangle area = 4 * 6 / 2, half-height crossings at 0.5 and 2.5.
+        assert trace.integrate() == ChromatogramPeak(apex_rt=1, start_rt=0, end_rt=4, height=6, area=12, fwhm=2)
+        # Raw area = (2 + 9) / 2 + 3 * (9 + 6) / 2. The right side stays above 4.5.
+        raw = trace.integrate(baseline="none")
+        assert raw is not None
+        assert (raw.height, raw.area, raw.fwhm) == (9, 28, None)
+
+    def test_flat_top_peak(self) -> None:
+        trace = Chromatogram(np.arange(8.0), np.array([0.0, 3.0, 6.0, 9.0, 9.0, 6.0, 3.0, 0.0]))
+        peak = trace.integrate()
+        assert peak is not None
+        assert (peak.start_rt, peak.apex_rt, peak.end_rt, peak.area) == (0, 3, 7, 36)
+
+    def test_plateau_on_peak_flank(self) -> None:
+        y = np.array([1.0, 5.0, 3.0, 3.0, 1.0])
+        for intensity in (y, y[::-1]):
+            peak = Chromatogram(np.arange(5.0), intensity).integrate()
+            assert peak is not None
+            assert (peak.start_rt, peak.end_rt, peak.area) == (0, 4, 8)
+
+    def test_local_minima_and_single_boundary(self) -> None:
+        trace = Chromatogram(np.arange(5.0), np.array([4.0, 1.0, 9.0, 1.0, 3.0]), meta={"rt_unit": "scan_index"})
+        # Between scans 1 and 3 the area is 2 * 8 / 2 intensity x scans.
+        assert trace.integrate() == ChromatogramPeak(apex_rt=2, start_rt=1, end_rt=3, height=8, area=8, fwhm=1)
+        # Extending left gives baseline 4 - rt. Clip the -2 residual at scan 1 to zero.
+        peak = trace.integrate(rt_min=0)
+        assert peak is not None
+        assert (peak.start_rt, peak.end_rt, peak.area) == (0, 3, 7)
+
+    def test_no_peak(self) -> None:
+        assert Chromatogram(np.zeros(0), np.zeros(0)).integrate() is None
+        assert Chromatogram(np.arange(3.0), np.zeros(3)).integrate() is None
+        assert Chromatogram(np.zeros(1), np.ones(1)).integrate() is None
+        assert Chromatogram(np.arange(3.0), np.ones(3)).integrate(0.25, 0.75) is None
+
+    def test_unknown_baseline_raises(self) -> None:
+        with pytest.raises(SpxtacularError, match="baseline"):
+            Chromatogram(np.zeros(0), np.zeros(0)).integrate(baseline="bad")  # ty: ignore[invalid-argument-type]
 
 
 # ---------------------------------------------------------------------------
