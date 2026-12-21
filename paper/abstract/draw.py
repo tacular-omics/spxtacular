@@ -69,14 +69,18 @@ fig = plt.figure(figsize=(W, H), dpi=300)
 fig.patch.set_facecolor("white")
 R = fig.canvas.get_renderer()
 
+# Everything below the title block is drawn DY lower than its coordinates say; the
+# title block is drawn with DY = 0. One offset keeps the bands' relative layout intact.
+DY = 0.0
+
 def T(x, y, s, size=10, color=INK, weight="regular", family=SANS, ha="left", va="baseline", scale=True, **k):
-    return fig.text(x / W, y / H, s, fontsize=S(size) if scale else size, color=color, fontweight=weight, fontfamily=family, ha=ha, va=va, **k)
+    return fig.text(x / W, (y + DY) / H, s, fontsize=S(size) if scale else size, color=color, fontweight=weight, fontfamily=family, ha=ha, va=va, **k)
 
 def width_in(t):
     return t.get_window_extent(R).width / fig.dpi
 
 def AX(x, y, w, h):
-    ax = fig.add_axes([x / W, y / H, w / W, h / H])
+    ax = fig.add_axes([x / W, (y + DY) / H, w / W, h / H])
     for s in ("top", "right", "left"): ax.spines[s].set_visible(False)
     ax.spines["bottom"].set_color(INK); ax.spines["bottom"].set_linewidth(0.8)
     ax.set_yticks([]); ax.patch.set_alpha(0)
@@ -88,16 +92,16 @@ def sticks(ax, x, y, color, lw=0.8, z=2):
     ax.vlines(x, 0, y, colors=color, linewidths=lw, zorder=z)
 
 def line(x0, y0, x1, y1, color=HAIR, lw=0.8):
-    fig.add_artist(Line2D([x0 / W, x1 / W], [y0 / H, y1 / H], color=color, lw=lw))
+    fig.add_artist(Line2D([x0 / W, x1 / W], [(y0 + DY) / H, (y1 + DY) / H], color=color, lw=lw))
 
 def chip(x, y, n):
     r = 0.105
-    fig.add_artist(Circle((x / W, y / H), r / W, transform=fig.transFigure, fc=INK, ec="none"))
+    fig.add_artist(Circle((x / W, (y + DY) / H), r / W, transform=fig.transFigure, fc=INK, ec="none"))
     # circle in figure coords is an ellipse unless corrected: draw with a text bbox instead
 def header(x, y, n, call, caption, maxw=None):
     num = T(x, y, str(n), size=8.5, color="white", weight="bold", ha="center", va="center",
             bbox=dict(boxstyle="circle,pad=0.32", fc=INK, ec="none"))
-    num.set_position(((x + 0.11) / W, (y + 0.045) / H))
+    num.set_position(((x + 0.11) / W, (y + 0.045 + DY) / H))
     call_t = T(x + 0.32, y, call, size=12.6, color=BLUE, weight="bold", family=MONO)
     if maxw is not None and width_in(call_t) > maxw - 0.32:
         raise SystemExit(f"call {call!r} is {width_in(call_t):.2f} in wide, panel is {maxw - 0.32:.2f} in")
@@ -108,7 +112,7 @@ def header(x, y, n, call, caption, maxw=None):
         raise SystemExit(f"caption {caption!r} is {width_in(cap):.2f} in wide, panel is {maxw:.2f} in")
 
 def arrow(x0, x1, y):
-    fig.add_artist(FancyArrowPatch((x0 / W, y / H), (x1 / W, y / H), transform=fig.transFigure,
+    fig.add_artist(FancyArrowPatch((x0 / W, (y + DY) / H), (x1 / W, (y + DY) / H), transform=fig.transFigure,
                                    arrowstyle="-|>,head_length=3.2,head_width=1.8", lw=0.9, color="#9CA3AF", mutation_scale=1.6))
 
 # ------------------------------------------------------------------ header
@@ -117,6 +121,8 @@ t1 = T(M, 7.16, "spx", size=31, color=BLUE, weight="extra bold")
 T(M + width_in(t1), 7.16, "tacular", size=31, color=RED, weight="extra bold")
 T(M, 6.82, "One object, one chain: from a raw spectrum to a scored peptide-spectrum match.",
   size=12, color="#374151")
+usi_t = T(M, 6.54, "Public spectrum: " + D["usi"], size=9.0, color=SUB, family=MONO)
+DY = -0.27
 
 # ------------------------------------------------------------------ band A: four stages
 raw, den, dec, neu = D["raw"], D["denoised"], D["deconvoluted"], D["neutral"]
@@ -180,7 +186,9 @@ arrow(x1 + wS + 0.07, x2 - 0.07, ya); arrow(x2 + wS + 0.07, x3 - 0.07, ya); arro
 line(M, 4.18, W - M, 4.18)
 ms = D["matches"]; sc = D["scores"]; pep = D["peptide"]; n = len(pep)
 wHero = 7.05
-header(M, 3.78, 5, ".score(fragments)", f"{len(ms)} of {D['n_fragments']} theoretical b and y fragment ions found")
+header(M, 3.78, 5, ".score(fragments)",
+       f"{pep}, precursor {D['precursor_charge']}+: {len(ms)} of {D['n_fragments']} theoretical b and y fragment ions found",
+       wHero + 0.35)
 nm, ni = np.array(neu["mass"]), np.array(neu["intensity"])
 XH = (200, 1380)
 axh = AX(M, 1.44, wHero, 1.85)
@@ -243,7 +251,7 @@ code = [
 CFS = 1.05  # the code box is width-bound by its longest line
 cs = 7.7 * CFS; lh = 0.172 * CFS; ctop = 2.78; pad = 0.16
 probe = T(0, 0, "M" * 10, size=cs, family=MONO, scale=False); cw = width_in(probe) / 10; probe.remove()
-fig.add_artist(FancyBboxPatch(((xr - pad) / W, (ctop - lh * (len(code) - 1) - 0.14) / H), (W - M - xr + pad) / W, (lh * (len(code) - 1) + 0.40) / H,
+fig.add_artist(FancyBboxPatch(((xr - pad) / W, (ctop - lh * (len(code) - 1) - 0.14 + DY) / H), (W - M - xr + pad) / W, (lh * (len(code) - 1) + 0.40) / H,
                               boxstyle="round,pad=0,rounding_size=0.006", transform=fig.transFigure, fc="#F5F6F8", ec="none"))
 for r, row in enumerate(code):
     col = 0
@@ -251,35 +259,23 @@ for r, row in enumerate(code):
         T(xr + col * cw, ctop - r * lh, txt, size=cs, color=c, family=MONO, weight="medium" if c == BLUE else "regular", scale=False)
         col += len(txt)
 
-# ---------------------------------------------------- footer: where the data came from
-# The footer rule sits between panel 5's x-axis label and the provenance line; fail if
-# either comes within GAP of it, since a touch at print size reads as a clipped label.
-RULE, GAP = 0.42, 0.04
-line(M, RULE, W - M, RULE)
-prov = [("REAL DATA, PUBLIC SPECTRUM", 8.0, "bold", SANS, INK),
-        (D["usi"], 8.6, "regular", MONO, SUB),
-        (f'{D["peptide"]}, precursor charge 2', 8.6, "regular", SANS, SUB)]
-SEP, PAD = "·", 0.10
-widths = []
-for s, size, weight, family, _ in prov:
-    probe = T(0, -1, s, size=size, weight=weight, family=family)
-    widths.append(width_in(probe)); probe.remove()
-probe = T(0, -1, SEP, size=7.8); w_sep = width_in(probe); probe.remove()
-x = (W - (sum(widths) + 2 * (w_sep + 2 * PAD))) / 2
-for i, (s, size, weight, family, color) in enumerate(prov):
-    T(x, 0.20, s, size=size, color=color, weight=weight, family=family)
-    x += widths[i]
-    if i < len(prov) - 1:
-        T(x + PAD, 0.20, SEP, size=7.8, color=SUB)
-        x += w_sep + 2 * PAD
-fig.canvas.draw()  # the axis label is placed only at draw time
-lab_bottom = axe.xaxis.label.get_window_extent(R).y0 / fig.dpi
-if lab_bottom < RULE + GAP:
-    raise SystemExit(f"x-axis label bottom {lab_bottom:.3f} in is within {GAP} in of the footer rule at {RULE} in")
-foot_top = max(t.get_window_extent(R).y1 for t in fig.texts if t.get_position()[1] == 0.20 / H) / fig.dpi
-if foot_top > RULE - GAP:
-    raise SystemExit(f"provenance line top {foot_top:.3f} in is within {GAP} in of the footer rule at {RULE} in")
-print(f"axis label bottom {lab_bottom:.3f} in, rule {RULE} in, provenance top {foot_top:.3f} in")
+# ---------------------------------------------------- clearance checks
+# A touch at print size reads as a clipping bug, so fail if any of these neighbours come
+# within CLEAR in of each other. Measured after layout, since axis labels are placed at draw.
+CLEAR = 0.04
+fig.canvas.draw()
+def box(a):
+    e = a.get_window_extent(R)
+    return e.x0 / fig.dpi, e.y0 / fig.dpi, e.x1 / fig.dpi, e.y1 / fig.dpi
+def need(name, gap):
+    if gap < CLEAR:
+        raise SystemExit(f"{name}: {gap:.3f} in apart, need {CLEAR} in")
+    print(f"{name}: {gap:.3f} in")
+heads = [t for t in fig.texts if t.get_bbox_patch() is not None]  # the step-number badges
+need("USI line above step badges", box(usi_t)[1] - max(box(t)[3] for t in heads))
+need("panel 5 x-axis label above figure bottom", box(axe.xaxis.label)[1])
+cap5 = next(t for t in fig.texts if t.get_text().startswith(pep + ","))
+need("panel 5 subtitle left of the scores", xr - box(cap5)[2])
 
 out = sys.argv[1]
 fig.savefig(out + ".png", dpi=300, facecolor="white")
