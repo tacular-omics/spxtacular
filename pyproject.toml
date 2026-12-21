@@ -166,7 +166,7 @@ dev = [
     # its own navigation (frameId/loaderId), which looks like the fix, but it is unmeasured: CI
     # cannot show it, because `save_figure` silently retries this error up to 3 times and the
     # suite makes one real export per job. Lift it after a repeat of the runner measurement above.
-    "kaleido>=1.0,<1.5.1",
+    "kaleido>=1.0,<1.5.3",
     "mkdocs>=1.6.1",
     "mkdocs-material>=9.7.5",
     "matchms>=0.30",
