@@ -98,6 +98,9 @@ def chip(x, y, n):
     r = 0.105
     fig.add_artist(Circle((x / W, (y + DY) / H), r / W, transform=fig.transFigure, fc=INK, ec="none"))
     # circle in figure coords is an ellipse unless corrected: draw with a text bbox instead
+HEADS = []  # (badge, caption) per step, for the clearance checks
+CAP_DROP = 0.36  # caption baseline below the call baseline
+
 def header(x, y, n, call, caption, maxw=None):
     num = T(x, y, str(n), size=8.5, color="white", weight="bold", ha="center", va="center",
             bbox=dict(boxstyle="circle,pad=0.32", fc=INK, ec="none"))
@@ -105,7 +108,8 @@ def header(x, y, n, call, caption, maxw=None):
     call_t = T(x + 0.32, y, call, size=12.6, color=BLUE, weight="bold", family=MONO)
     if maxw is not None and width_in(call_t) > maxw - 0.32:
         raise SystemExit(f"call {call!r} is {width_in(call_t):.2f} in wide, panel is {maxw - 0.32:.2f} in")
-    cap = T(x, y - 0.275, caption, size=10.0, color=SUB)
+    cap = T(x, y - CAP_DROP, caption, size=10.0, color=SUB)
+    HEADS.append((num, cap))
     # A caption wider than its panel runs into the next panel's caption, which reads as one
     # sentence rather than as a drawing bug. Fail here instead.
     if maxw is not None and width_in(cap) > maxw:
@@ -121,7 +125,12 @@ t1 = T(M, 7.16, "spx", size=31, color=BLUE, weight="extra bold")
 T(M + width_in(t1), 7.16, "tacular", size=31, color=RED, weight="extra bold")
 T(M, 6.82, "One object, one chain: from a raw spectrum to a scored peptide-spectrum match.",
   size=12, color="#374151")
-usi_t = T(M, 6.54, "Public spectrum: " + D["usi"], size=9.0, color=SUB, family=MONO)
+# The USI as the variable step 1 reads: `usi` in the step headers' blue, the rest in the
+# code box's style, so fetch_usi(usi) visibly refers to this line.
+xu, usi_parts = M, []
+for txt, c, wt in (("usi", BLUE, "medium"), (" = ", INK, "regular"), (f'"{D["usi"]}"', INK, "regular")):
+    usi_parts.append(T(xu, 6.54, txt, size=9.0, color=c, weight=wt, family=MONO))
+    xu += width_in(usi_parts[-1])
 DY = -0.27
 
 # ------------------------------------------------------------------ band A: four stages
@@ -134,7 +143,7 @@ n_charged = int((cz > 0).sum())
 GAP = 0.36
 wS = w3 = (W - 2 * M - 3 * GAP) / 4
 x1 = M; x2 = x1 + wS + GAP; x3 = x2 + wS + GAP; x4 = x3 + w3 + GAP
-YH, Y0, HP = 6.30, 4.66, 1.22
+YH, Y0, HP = 6.37, 4.66, 1.22
 XL = (90, 1460)
 
 header(x1, YH, 1, "fetch_usi(usi)", f"{len(rmz)} peaks in one MS2 scan", wS)
@@ -187,7 +196,7 @@ line(M, 4.18, W - M, 4.18)
 ms = D["matches"]; sc = D["scores"]; pep = D["peptide"]; n = len(pep)
 wHero = 7.05
 header(M, 3.78, 5, ".score(fragments)",
-       f"{pep}, precursor {D['precursor_charge']}+: {len(ms)} of {D['n_fragments']} theoretical b and y fragment ions found",
+       f"{D['n_fragments']} fragments of {pep}/{D['precursor_charge']}",
        wHero + 0.35)
 nm, ni = np.array(neu["mass"]), np.array(neu["intensity"])
 XH = (200, 1380)
@@ -267,14 +276,23 @@ fig.canvas.draw()
 def box(a):
     e = a.get_window_extent(R)
     return e.x0 / fig.dpi, e.y0 / fig.dpi, e.x1 / fig.dpi, e.y1 / fig.dpi
-def need(name, gap):
-    if gap < CLEAR:
-        raise SystemExit(f"{name}: {gap:.3f} in apart, need {CLEAR} in")
+def need(name, gap, minimum=CLEAR):
+    if gap < minimum:
+        raise SystemExit(f"{name}: {gap:.3f} in apart, need {minimum} in")
     print(f"{name}: {gap:.3f} in")
-heads = [t for t in fig.texts if t.get_bbox_patch() is not None]  # the step-number badges
-need("USI line above step badges", box(usi_t)[1] - max(box(t)[3] for t in heads))
+def badge(t):  # the circle drawn by the text's bbox, not the digit inside it
+    e = t.get_bbox_patch().get_window_extent(R)
+    return e.x0 / fig.dpi, e.y0 / fig.dpi, e.x1 / fig.dpi, e.y1 / fig.dpi
+need("USI line above step badges", min(box(t)[1] for t in usi_parts) - max(badge(b)[3] for b, _ in HEADS))
+# The badge circle is the lowest part of a header; the caption's font box (ascender
+# included) must clear it by more than the bare minimum, or the pair reads as crowded.
+for k, (b, c) in enumerate(HEADS, 1):
+    need(f"step {k} badge above its caption", badge(b)[1] - box(c)[3], 0.06)
+band_axes = fig.axes[:4]  # steps 1-4, created first and in order
+for k, ax in enumerate(band_axes, 1):
+    need(f"step {k} caption above its plot", box(HEADS[k - 1][1])[1] - ax.get_window_extent(R).y1 / fig.dpi)
 need("panel 5 x-axis label above figure bottom", box(axe.xaxis.label)[1])
-cap5 = next(t for t in fig.texts if t.get_text().startswith(pep + ","))
+cap5 = HEADS[4][1]
 need("panel 5 subtitle left of the scores", xr - box(cap5)[2])
 
 out = sys.argv[1]
