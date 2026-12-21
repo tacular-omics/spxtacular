@@ -69,14 +69,18 @@ fig = plt.figure(figsize=(W, H), dpi=300)
 fig.patch.set_facecolor("white")
 R = fig.canvas.get_renderer()
 
+# Everything below the title block is drawn DY lower than its coordinates say; the
+# title block is drawn with DY = 0. One offset keeps the bands' relative layout intact.
+DY = 0.0
+
 def T(x, y, s, size=10, color=INK, weight="regular", family=SANS, ha="left", va="baseline", scale=True, **k):
-    return fig.text(x / W, y / H, s, fontsize=S(size) if scale else size, color=color, fontweight=weight, fontfamily=family, ha=ha, va=va, **k)
+    return fig.text(x / W, (y + DY) / H, s, fontsize=S(size) if scale else size, color=color, fontweight=weight, fontfamily=family, ha=ha, va=va, **k)
 
 def width_in(t):
     return t.get_window_extent(R).width / fig.dpi
 
 def AX(x, y, w, h):
-    ax = fig.add_axes([x / W, y / H, w / W, h / H])
+    ax = fig.add_axes([x / W, (y + DY) / H, w / W, h / H])
     for s in ("top", "right", "left"): ax.spines[s].set_visible(False)
     ax.spines["bottom"].set_color(INK); ax.spines["bottom"].set_linewidth(0.8)
     ax.set_yticks([]); ax.patch.set_alpha(0)
@@ -88,35 +92,54 @@ def sticks(ax, x, y, color, lw=0.8, z=2):
     ax.vlines(x, 0, y, colors=color, linewidths=lw, zorder=z)
 
 def line(x0, y0, x1, y1, color=HAIR, lw=0.8):
-    fig.add_artist(Line2D([x0 / W, x1 / W], [y0 / H, y1 / H], color=color, lw=lw))
+    fig.add_artist(Line2D([x0 / W, x1 / W], [(y0 + DY) / H, (y1 + DY) / H], color=color, lw=lw))
 
 def chip(x, y, n):
     r = 0.105
-    fig.add_artist(Circle((x / W, y / H), r / W, transform=fig.transFigure, fc=INK, ec="none"))
+    fig.add_artist(Circle((x / W, (y + DY) / H), r / W, transform=fig.transFigure, fc=INK, ec="none"))
     # circle in figure coords is an ellipse unless corrected: draw with a text bbox instead
+HEADS = []  # (badge, caption) per step, for the clearance checks
+CAP_DROP = 0.36  # caption baseline below the call baseline
+
 def header(x, y, n, call, caption, maxw=None):
     num = T(x, y, str(n), size=8.5, color="white", weight="bold", ha="center", va="center",
             bbox=dict(boxstyle="circle,pad=0.32", fc=INK, ec="none"))
-    num.set_position(((x + 0.11) / W, (y + 0.045) / H))
+    num.set_position(((x + 0.11) / W, (y + 0.045 + DY) / H))
     call_t = T(x + 0.32, y, call, size=12.6, color=BLUE, weight="bold", family=MONO)
     if maxw is not None and width_in(call_t) > maxw - 0.32:
         raise SystemExit(f"call {call!r} is {width_in(call_t):.2f} in wide, panel is {maxw - 0.32:.2f} in")
-    cap = T(x, y - 0.275, caption, size=10.0, color=SUB)
+    cap = T(x, y - CAP_DROP, caption, size=10.0, color=SUB)
+    HEADS.append((num, cap))
     # A caption wider than its panel runs into the next panel's caption, which reads as one
     # sentence rather than as a drawing bug. Fail here instead.
     if maxw is not None and width_in(cap) > maxw:
         raise SystemExit(f"caption {caption!r} is {width_in(cap):.2f} in wide, panel is {maxw:.2f} in")
 
 def arrow(x0, x1, y):
-    fig.add_artist(FancyArrowPatch((x0 / W, y / H), (x1 / W, y / H), transform=fig.transFigure,
+    fig.add_artist(FancyArrowPatch((x0 / W, (y + DY) / H), (x1 / W, (y + DY) / H), transform=fig.transFigure,
                                    arrowstyle="-|>,head_length=3.2,head_width=1.8", lw=0.9, color="#9CA3AF", mutation_scale=1.6))
 
 # ------------------------------------------------------------------ header
 M = 0.45
-t1 = T(M, 7.16, "spx", size=31, color=BLUE, weight="extra bold")
-T(M + width_in(t1), 7.16, "tacular", size=31, color=RED, weight="extra bold")
-T(M, 6.82, "One object, one chain: from a raw spectrum to a scored peptide-spectrum match.",
+t1 = T(M, 7.31, "spx", size=31, color=BLUE, weight="extra bold")
+T(M + width_in(t1), 7.31, "tacular", size=31, color=RED, weight="extra bold")
+tag_t = T(M, 6.97, "One object, one chain: from a raw spectrum to a scored peptide-spectrum match.",
   size=12, color="#374151")
+# The USI as the variable step 1 reads: `usi` in the step headers' blue, the rest in the
+# code box's style, so fetch_usi(usi) visibly refers to this line.
+CHIP_PAD = 0.08  # chip padding around the USI text, in
+xu, usi_parts = M + CHIP_PAD, []
+for txt, c, wt in (("usi", BLUE, "medium"), (" = ", INK, "regular"), (f'"{D["usi"]}"', INK, "regular")):
+    usi_parts.append(T(xu, 6.55, txt, size=8.0, color=c, weight=wt, family=MONO))
+    xu += width_in(usi_parts[-1])
+# A chip in the code box's fill, so the line reads as code and not as more tagline.
+_ext = [t.get_window_extent(R) for t in usi_parts]
+cy0 = min(e.y0 for e in _ext) / fig.dpi - CHIP_PAD; cy1 = max(e.y1 for e in _ext) / fig.dpi + CHIP_PAD
+usi_chip = FancyBboxPatch((M / W, cy0 / H), (xu + CHIP_PAD - M) / W, (cy1 - cy0) / H,
+                          boxstyle="round,pad=0,rounding_size=0.006", transform=fig.transFigure,
+                          fc="#F5F6F8", ec="none", zorder=0)
+fig.add_artist(usi_chip)
+DY = -0.27
 
 # ------------------------------------------------------------------ band A: four stages
 raw, den, dec, neu = D["raw"], D["denoised"], D["deconvoluted"], D["neutral"]
@@ -128,7 +151,7 @@ n_charged = int((cz > 0).sum())
 GAP = 0.36
 wS = w3 = (W - 2 * M - 3 * GAP) / 4
 x1 = M; x2 = x1 + wS + GAP; x3 = x2 + wS + GAP; x4 = x3 + w3 + GAP
-YH, Y0, HP = 6.30, 4.66, 1.22
+YH, Y0, HP = 6.37, 4.66, 1.22
 XL = (90, 1460)
 
 header(x1, YH, 1, "fetch_usi(usi)", f"{len(rmz)} peaks in one MS2 scan", wS)
@@ -179,11 +202,13 @@ arrow(x1 + wS + 0.07, x2 - 0.07, ya); arrow(x2 + wS + 0.07, x3 - 0.07, ya); arro
 # ------------------------------------------------------------------ band B: hero
 line(M, 4.18, W - M, 4.18)
 ms = D["matches"]; sc = D["scores"]; pep = D["peptide"]; n = len(pep)
-wHero = 7.05
-header(M, 3.78, 5, ".score(fragments)", f"{len(ms)} of {D['n_fragments']} theoretical b and y fragment ions found")
+wHero = 6.55
+header(M, 3.78, 5, ".score(fragments)",
+       f"{D['n_fragments']} neutral b and y fragments of {pep}",
+       wHero + 0.35)
 nm, ni = np.array(neu["mass"]), np.array(neu["intensity"])
 XH = (200, 1380)
-axh = AX(M, 1.34, wHero, 1.95)
+axh = AX(M, 1.44, wHero, 1.85)
 matched_mass = {round(m["mass"], 4) for m in ms}
 um = np.array([round(v, 4) not in matched_mass for v in nm])
 sticks(axh, nm[um], ni[um] / ni.max(), FAINT, 0.9, 1)
@@ -195,7 +220,7 @@ for m in ms:
     axh.text(m["mass"], hgt + 0.035, f'{m["ion"]}{str(m["pos"]).translate(SUBS)}', ha="center", va="bottom", fontsize=S(9.2), color=col, fontweight="semibold")
 axh.set_xlim(*XH); axh.set_ylim(0, 1.22); axh.set_xticks([]); axh.spines["bottom"].set_color(FAINT)
 # mass error strip
-axe = AX(M, 0.86, wHero, 0.40)
+axe = AX(M, 0.96, wHero, 0.40)
 axe.axhline(0, color=FAINT, lw=0.7, zorder=0)
 for m in ms:
     axe.plot(m["mass"], m["ppm"], "o", ms=3.4, color=BLUE if m["ion"] == "b" else RED, mec="none")
@@ -219,31 +244,44 @@ for i in range(1, n):  # cleavage after residue i
 
 # ------------------------------------------------------------------ band B right: numbers and code
 xr = M + wHero + 0.55; wr = W - M - xr
-stats = [(f"{len(ms)}/{D['n_fragments']}", "fragment ions"), (f"{sc['hyperscore']:.1f}", "hyperscore"), (f"{sc['mean_ppm_error']:.1f} ppm", "mean mass error")]
-for k, (big, small) in enumerate(stats):
-    xk = xr + k * wr / 3
-    T(xk, 3.50, big, size=19, color=INK, weight="bold")
-    T(xk, 3.27, small, size=8.4, color=SUB)
+stats = [(f"{len(ms)}/{D['n_fragments']}", "fragments matched"), (f"{sc['hyperscore']:.1f}", "hyperscore"), (f"{sc['mean_ppm_error']:.1f} ppm", "mean mass error")]
+# Columns are as wide as their widest line, and the space left over is shared equally
+# between them, so a long label cannot run into the next number.
+stat_big, stat_labels = [], []
+for big, small in stats:
+    stat_big.append(T(0, 3.50, big, size=19, color=INK, weight="bold"))
+    stat_labels.append(T(0, 3.27, small, size=8.4, color=SUB))
+col_w = [max(width_in(b), width_in(l)) for b, l in zip(stat_big, stat_labels)]
+col_gap = (wr - sum(col_w)) / (len(stats) - 1)
+stat_x = [xr + sum(col_w[:k]) + k * col_gap for k in range(len(stats))]
+for b, l, xk in zip(stat_big, stat_labels, stat_x):
+    b.set_x(xk / W); l.set_x(xk / W)
 
+COMMENT = "#9CA3AF"  # muted grey for code comments, lighter than the keywords' SUB
 code = [
     [("import", SUB), (" spxtacular ", INK), ("as", SUB), (" spx, peptacular ", INK), ("as", SUB), (" pt", INK)],
     [],
+    [("# neutral b and y fragments (charge 0)", COMMENT)],
     [("fragments = pt.", INK), ("fragment", BLUE), ('("VLHPLEGAVVIIFK", charges=0)', INK)],
-    [('ppm = dict(tolerance=20, tolerance_unit="ppm")', INK)],
     [],
     [("scores = (", INK)],
     [("    spx.", INK), ("fetch_usi", BLUE), ("(usi)", INK)],
     [("    .", INK), ("denoise", BLUE), ('(method="iterative_median")', INK)],
-    [("    .", INK), ("deconvolute", BLUE), ("(**ppm)", INK)],
+    [("    .", INK), ("deconvolute", BLUE), ('(tolerance=20, tolerance_unit="ppm")', INK)],
     [("    .", INK), ("decharge", BLUE), ("()", INK)],
     [("    .", INK), ("merge", BLUE), ('(mz_tolerance=20, mz_tolerance_unit="ppm")', INK)],
-    [("    .", INK), ("score", BLUE), ("(fragments, **ppm)", INK)],
+    [("    .", INK), ("score", BLUE), ('(fragments, tolerance=20, tolerance_unit="ppm")', INK)],
     [(")", INK)],
 ]
 CFS = 1.05  # the code box is width-bound by its longest line
 cs = 7.7 * CFS; lh = 0.172 * CFS; ctop = 2.78; pad = 0.16
 probe = T(0, 0, "M" * 10, size=cs, family=MONO, scale=False); cw = width_in(probe) / 10; probe.remove()
-fig.add_artist(FancyBboxPatch(((xr - pad) / W, (ctop - lh * (len(code) - 1) - 0.14) / H), (W - M - xr + pad) / W, (lh * (len(code) - 1) + 0.40) / H,
+longest = max(sum(len(txt) for txt, _ in row) for row in code)
+room = W - M - xr - pad  # text starts at xr; keep the box's left padding on the right too
+if longest * cw > room:
+    raise SystemExit(f"code line of {longest} chars is {longest * cw:.2f} in wide, box has {room:.2f} in")
+print(f"code box: longest line {longest * cw:.2f} in of {room:.2f} in")
+fig.add_artist(FancyBboxPatch(((xr - pad) / W, (ctop - lh * (len(code) - 1) - 0.14 + DY) / H), (W - M - xr + pad) / W, (lh * (len(code) - 1) + 0.40) / H,
                               boxstyle="round,pad=0,rounding_size=0.006", transform=fig.transFigure, fc="#F5F6F8", ec="none"))
 for r, row in enumerate(code):
     col = 0
@@ -251,24 +289,37 @@ for r, row in enumerate(code):
         T(xr + col * cw, ctop - r * lh, txt, size=cs, color=c, family=MONO, weight="medium" if c == BLUE else "regular", scale=False)
         col += len(txt)
 
-# ---------------------------------------------------- footer: where the data came from
-line(M, 0.42, W - M, 0.42)
-prov = [("REAL DATA, PUBLIC SPECTRUM", 8.0, "bold", SANS, INK),
-        (D["usi"], 8.6, "regular", MONO, SUB),
-        (f'{D["peptide"]}, precursor charge 2', 8.6, "regular", SANS, SUB)]
-SEP, PAD = "·", 0.10
-widths = []
-for s, size, weight, family, _ in prov:
-    probe = T(0, -1, s, size=size, weight=weight, family=family)
-    widths.append(width_in(probe)); probe.remove()
-probe = T(0, -1, SEP, size=7.8); w_sep = width_in(probe); probe.remove()
-x = (W - (sum(widths) + 2 * (w_sep + 2 * PAD))) / 2
-for i, (s, size, weight, family, color) in enumerate(prov):
-    T(x, 0.20, s, size=size, color=color, weight=weight, family=family)
-    x += widths[i]
-    if i < len(prov) - 1:
-        T(x + PAD, 0.20, SEP, size=7.8, color=SUB)
-        x += w_sep + 2 * PAD
+# ---------------------------------------------------- clearance checks
+# A touch at print size reads as a clipping bug, so fail if any of these neighbours come
+# within CLEAR in of each other. Measured after layout, since axis labels are placed at draw.
+CLEAR = 0.04
+fig.canvas.draw()
+def box(a):
+    e = a.get_window_extent(R)
+    return e.x0 / fig.dpi, e.y0 / fig.dpi, e.x1 / fig.dpi, e.y1 / fig.dpi
+def need(name, gap, minimum=CLEAR):
+    if gap < minimum:
+        raise SystemExit(f"{name}: {gap:.3f} in apart, need {minimum} in")
+    print(f"{name}: {gap:.3f} in")
+def badge(t):  # the circle drawn by the text's bbox, not the digit inside it
+    e = t.get_bbox_patch().get_window_extent(R)
+    return e.x0 / fig.dpi, e.y0 / fig.dpi, e.x1 / fig.dpi, e.y1 / fig.dpi
+need("tagline above USI chip", box(tag_t)[1] - box(usi_chip)[3], 0.10)
+need("USI chip above step badges", box(usi_chip)[1] - max(badge(b)[3] for b, _ in HEADS))
+# The badge circle is the lowest part of a header; the caption's font box (ascender
+# included) must clear it by more than the bare minimum, or the pair reads as crowded.
+for k, (b, c) in enumerate(HEADS, 1):
+    need(f"step {k} badge above its caption", badge(b)[1] - box(c)[3], 0.06)
+band_axes = fig.axes[:4]  # steps 1-4, created first and in order
+for k, ax in enumerate(band_axes, 1):
+    need(f"step {k} caption above its plot", box(HEADS[k - 1][1])[1] - ax.get_window_extent(R).y1 / fig.dpi)
+need("panel 5 x-axis label above figure bottom", box(axe.xaxis.label)[1])
+cap5 = HEADS[4][1]
+for k in range(len(stat_labels) - 1):
+    need(f"stat {k + 1} left of stat {k + 2}", stat_x[k + 1] - max(box(stat_big[k])[2], box(stat_labels[k])[2]))
+need("last stat inside the right margin", W - M - max(box(stat_big[-1])[2], box(stat_labels[-1])[2]), 0.0)
+need("code box above figure bottom", (ctop - lh * (len(code) - 1) - 0.14 + DY))
+need("panel 5 subtitle left of the scores", xr - box(cap5)[2])
 
 out = sys.argv[1]
 fig.savefig(out + ".png", dpi=300, facecolor="white")
