@@ -101,7 +101,7 @@ def header(x, y, n, call, caption, maxw=None):
     call_t = T(x + 0.32, y, call, size=12.6, color=BLUE, weight="bold", family=MONO)
     if maxw is not None and width_in(call_t) > maxw - 0.32:
         raise SystemExit(f"call {call!r} is {width_in(call_t):.2f} in wide, panel is {maxw - 0.32:.2f} in")
-    cap = T(x, y - 0.235, caption, size=10.0, color=SUB)
+    cap = T(x, y - 0.275, caption, size=10.0, color=SUB)
     # A caption wider than its panel runs into the next panel's caption, which reads as one
     # sentence rather than as a drawing bug. Fail here instead.
     if maxw is not None and width_in(cap) > maxw:
