@@ -236,15 +236,24 @@ for i in range(1, n):  # cleavage after residue i
 
 # ------------------------------------------------------------------ band B right: numbers and code
 xr = M + wHero + 0.55; wr = W - M - xr
-stats = [(f"{len(ms)}/{D['n_fragments']}", "fragment ions"), (f"{sc['hyperscore']:.1f}", "hyperscore"), (f"{sc['mean_ppm_error']:.1f} ppm", "mean mass error")]
-for k, (big, small) in enumerate(stats):
-    xk = xr + k * wr / 3
-    T(xk, 3.50, big, size=19, color=INK, weight="bold")
-    T(xk, 3.27, small, size=8.4, color=SUB)
+stats = [(f"{len(ms)}/{D['n_fragments']}", "fragments matched"), (f"{sc['hyperscore']:.1f}", "hyperscore"), (f"{sc['mean_ppm_error']:.1f} ppm", "mean mass error")]
+# Columns are as wide as their widest line, and the space left over is shared equally
+# between them, so a long label cannot run into the next number.
+stat_big, stat_labels = [], []
+for big, small in stats:
+    stat_big.append(T(0, 3.50, big, size=19, color=INK, weight="bold"))
+    stat_labels.append(T(0, 3.27, small, size=8.4, color=SUB))
+col_w = [max(width_in(b), width_in(l)) for b, l in zip(stat_big, stat_labels)]
+col_gap = (wr - sum(col_w)) / (len(stats) - 1)
+stat_x = [xr + sum(col_w[:k]) + k * col_gap for k in range(len(stats))]
+for b, l, xk in zip(stat_big, stat_labels, stat_x):
+    b.set_x(xk / W); l.set_x(xk / W)
 
+COMMENT = "#9CA3AF"  # muted grey for code comments, lighter than the keywords' SUB
 code = [
     [("import", SUB), (" spxtacular ", INK), ("as", SUB), (" spx, peptacular ", INK), ("as", SUB), (" pt", INK)],
     [],
+    [("# neutral b and y fragments (charge 0)", COMMENT)],
     [("fragments = pt.", INK), ("fragment", BLUE), ('("VLHPLEGAVVIIFK", charges=0)', INK)],
     [],
     [("scores = (", INK)],
@@ -297,6 +306,10 @@ for k, ax in enumerate(band_axes, 1):
     need(f"step {k} caption above its plot", box(HEADS[k - 1][1])[1] - ax.get_window_extent(R).y1 / fig.dpi)
 need("panel 5 x-axis label above figure bottom", box(axe.xaxis.label)[1])
 cap5 = HEADS[4][1]
+for k in range(len(stat_labels) - 1):
+    need(f"stat {k + 1} left of stat {k + 2}", stat_x[k + 1] - max(box(stat_big[k])[2], box(stat_labels[k])[2]))
+need("last stat inside the right margin", W - M - max(box(stat_big[-1])[2], box(stat_labels[-1])[2]), 0.0)
+need("code box above figure bottom", (ctop - lh * (len(code) - 1) - 0.14 + DY))
 need("panel 5 subtitle left of the scores", xr - box(cap5)[2])
 
 out = sys.argv[1]
