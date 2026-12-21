@@ -194,9 +194,9 @@ arrow(x1 + wS + 0.07, x2 - 0.07, ya); arrow(x2 + wS + 0.07, x3 - 0.07, ya); arro
 # ------------------------------------------------------------------ band B: hero
 line(M, 4.18, W - M, 4.18)
 ms = D["matches"]; sc = D["scores"]; pep = D["peptide"]; n = len(pep)
-wHero = 7.05
+wHero = 6.55
 header(M, 3.78, 5, ".score(fragments)",
-       f"{D['n_fragments']} fragments of {pep}/{D['precursor_charge']}",
+       f"{D['n_fragments']} neutral b and y fragments of {pep}",
        wHero + 0.35)
 nm, ni = np.array(neu["mass"]), np.array(neu["intensity"])
 XH = (200, 1380)
@@ -246,20 +246,24 @@ code = [
     [("import", SUB), (" spxtacular ", INK), ("as", SUB), (" spx, peptacular ", INK), ("as", SUB), (" pt", INK)],
     [],
     [("fragments = pt.", INK), ("fragment", BLUE), ('("VLHPLEGAVVIIFK", charges=0)', INK)],
-    [('ppm = dict(tolerance=20, tolerance_unit="ppm")', INK)],
     [],
     [("scores = (", INK)],
     [("    spx.", INK), ("fetch_usi", BLUE), ("(usi)", INK)],
     [("    .", INK), ("denoise", BLUE), ('(method="iterative_median")', INK)],
-    [("    .", INK), ("deconvolute", BLUE), ("(**ppm)", INK)],
+    [("    .", INK), ("deconvolute", BLUE), ('(tolerance=20, tolerance_unit="ppm")', INK)],
     [("    .", INK), ("decharge", BLUE), ("()", INK)],
     [("    .", INK), ("merge", BLUE), ('(mz_tolerance=20, mz_tolerance_unit="ppm")', INK)],
-    [("    .", INK), ("score", BLUE), ("(fragments, **ppm)", INK)],
+    [("    .", INK), ("score", BLUE), ('(fragments, tolerance=20, tolerance_unit="ppm")', INK)],
     [(")", INK)],
 ]
 CFS = 1.05  # the code box is width-bound by its longest line
 cs = 7.7 * CFS; lh = 0.172 * CFS; ctop = 2.78; pad = 0.16
 probe = T(0, 0, "M" * 10, size=cs, family=MONO, scale=False); cw = width_in(probe) / 10; probe.remove()
+longest = max(sum(len(txt) for txt, _ in row) for row in code)
+room = W - M - xr - pad  # text starts at xr; keep the box's left padding on the right too
+if longest * cw > room:
+    raise SystemExit(f"code line of {longest} chars is {longest * cw:.2f} in wide, box has {room:.2f} in")
+print(f"code box: longest line {longest * cw:.2f} in of {room:.2f} in")
 fig.add_artist(FancyBboxPatch(((xr - pad) / W, (ctop - lh * (len(code) - 1) - 0.14 + DY) / H), (W - M - xr + pad) / W, (lh * (len(code) - 1) + 0.40) / H,
                               boxstyle="round,pad=0,rounding_size=0.006", transform=fig.transFigure, fc="#F5F6F8", ec="none"))
 for r, row in enumerate(code):
