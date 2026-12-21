@@ -183,7 +183,7 @@ wHero = 7.05
 header(M, 3.78, 5, ".score(fragments)", f"{len(ms)} of {D['n_fragments']} theoretical b and y fragment ions found")
 nm, ni = np.array(neu["mass"]), np.array(neu["intensity"])
 XH = (200, 1380)
-axh = AX(M, 1.34, wHero, 1.95)
+axh = AX(M, 1.44, wHero, 1.85)
 matched_mass = {round(m["mass"], 4) for m in ms}
 um = np.array([round(v, 4) not in matched_mass for v in nm])
 sticks(axh, nm[um], ni[um] / ni.max(), FAINT, 0.9, 1)
@@ -195,7 +195,7 @@ for m in ms:
     axh.text(m["mass"], hgt + 0.035, f'{m["ion"]}{str(m["pos"]).translate(SUBS)}', ha="center", va="bottom", fontsize=S(9.2), color=col, fontweight="semibold")
 axh.set_xlim(*XH); axh.set_ylim(0, 1.22); axh.set_xticks([]); axh.spines["bottom"].set_color(FAINT)
 # mass error strip
-axe = AX(M, 0.86, wHero, 0.40)
+axe = AX(M, 0.96, wHero, 0.40)
 axe.axhline(0, color=FAINT, lw=0.7, zorder=0)
 for m in ms:
     axe.plot(m["mass"], m["ppm"], "o", ms=3.4, color=BLUE if m["ion"] == "b" else RED, mec="none")
@@ -252,7 +252,10 @@ for r, row in enumerate(code):
         col += len(txt)
 
 # ---------------------------------------------------- footer: where the data came from
-line(M, 0.42, W - M, 0.42)
+# The footer rule sits between panel 5's x-axis label and the provenance line; fail if
+# either comes within GAP of it, since a touch at print size reads as a clipped label.
+RULE, GAP = 0.42, 0.04
+line(M, RULE, W - M, RULE)
 prov = [("REAL DATA, PUBLIC SPECTRUM", 8.0, "bold", SANS, INK),
         (D["usi"], 8.6, "regular", MONO, SUB),
         (f'{D["peptide"]}, precursor charge 2', 8.6, "regular", SANS, SUB)]
@@ -269,6 +272,14 @@ for i, (s, size, weight, family, color) in enumerate(prov):
     if i < len(prov) - 1:
         T(x + PAD, 0.20, SEP, size=7.8, color=SUB)
         x += w_sep + 2 * PAD
+fig.canvas.draw()  # the axis label is placed only at draw time
+lab_bottom = axe.xaxis.label.get_window_extent(R).y0 / fig.dpi
+if lab_bottom < RULE + GAP:
+    raise SystemExit(f"x-axis label bottom {lab_bottom:.3f} in is within {GAP} in of the footer rule at {RULE} in")
+foot_top = max(t.get_window_extent(R).y1 for t in fig.texts if t.get_position()[1] == 0.20 / H) / fig.dpi
+if foot_top > RULE - GAP:
+    raise SystemExit(f"provenance line top {foot_top:.3f} in is within {GAP} in of the footer rule at {RULE} in")
+print(f"axis label bottom {lab_bottom:.3f} in, rule {RULE} in, provenance top {foot_top:.3f} in")
 
 out = sys.argv[1]
 fig.savefig(out + ".png", dpi=300, facecolor="white")
