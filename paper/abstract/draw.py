@@ -121,16 +121,24 @@ def arrow(x0, x1, y):
 
 # ------------------------------------------------------------------ header
 M = 0.45
-t1 = T(M, 7.16, "spx", size=31, color=BLUE, weight="extra bold")
-T(M + width_in(t1), 7.16, "tacular", size=31, color=RED, weight="extra bold")
-T(M, 6.82, "One object, one chain: from a raw spectrum to a scored peptide-spectrum match.",
+t1 = T(M, 7.31, "spx", size=31, color=BLUE, weight="extra bold")
+T(M + width_in(t1), 7.31, "tacular", size=31, color=RED, weight="extra bold")
+tag_t = T(M, 6.97, "One object, one chain: from a raw spectrum to a scored peptide-spectrum match.",
   size=12, color="#374151")
 # The USI as the variable step 1 reads: `usi` in the step headers' blue, the rest in the
 # code box's style, so fetch_usi(usi) visibly refers to this line.
-xu, usi_parts = M, []
+CHIP_PAD = 0.08  # chip padding around the USI text, in
+xu, usi_parts = M + CHIP_PAD, []
 for txt, c, wt in (("usi", BLUE, "medium"), (" = ", INK, "regular"), (f'"{D["usi"]}"', INK, "regular")):
-    usi_parts.append(T(xu, 6.54, txt, size=9.0, color=c, weight=wt, family=MONO))
+    usi_parts.append(T(xu, 6.55, txt, size=8.0, color=c, weight=wt, family=MONO))
     xu += width_in(usi_parts[-1])
+# A chip in the code box's fill, so the line reads as code and not as more tagline.
+_ext = [t.get_window_extent(R) for t in usi_parts]
+cy0 = min(e.y0 for e in _ext) / fig.dpi - CHIP_PAD; cy1 = max(e.y1 for e in _ext) / fig.dpi + CHIP_PAD
+usi_chip = FancyBboxPatch((M / W, cy0 / H), (xu + CHIP_PAD - M) / W, (cy1 - cy0) / H,
+                          boxstyle="round,pad=0,rounding_size=0.006", transform=fig.transFigure,
+                          fc="#F5F6F8", ec="none", zorder=0)
+fig.add_artist(usi_chip)
 DY = -0.27
 
 # ------------------------------------------------------------------ band A: four stages
@@ -296,7 +304,8 @@ def need(name, gap, minimum=CLEAR):
 def badge(t):  # the circle drawn by the text's bbox, not the digit inside it
     e = t.get_bbox_patch().get_window_extent(R)
     return e.x0 / fig.dpi, e.y0 / fig.dpi, e.x1 / fig.dpi, e.y1 / fig.dpi
-need("USI line above step badges", min(box(t)[1] for t in usi_parts) - max(badge(b)[3] for b, _ in HEADS))
+need("tagline above USI chip", box(tag_t)[1] - box(usi_chip)[3], 0.10)
+need("USI chip above step badges", box(usi_chip)[1] - max(badge(b)[3] for b, _ in HEADS))
 # The badge circle is the lowest part of a header; the caption's font box (ascender
 # included) must clear it by more than the bare minimum, or the pair reads as crowded.
 for k, (b, c) in enumerate(HEADS, 1):
