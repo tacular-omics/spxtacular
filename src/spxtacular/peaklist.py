@@ -67,6 +67,8 @@ _COMMENT_PREFIXES = "#;!/"
 
 _FLOAT_RE = re.compile(r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
 _INT_RE = re.compile(r"[-+]?\d+")
+# Unsigned: after a word, as in "HCD-35", the dash joins words, it is not a minus sign.
+_ENERGY_RE = re.compile(r"(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
 _CHARGE_RE = re.compile(r"^([-+]?)(\d+)([-+]?)$")
 # Peak lines are whitespace separated; some writers use commas.
 _PEAK_SPLIT_RE = re.compile(r"[\s,]+")
@@ -161,6 +163,24 @@ def _parse_float(text: str, *, field_name: str, path: Path, line_no: int) -> flo
 def _first_float(text: str, *, field_name: str, path: Path, line_no: int) -> float:
     """Leading float of a value, tolerating ranges such as ``"120.5-130.5"``."""
     match = _FLOAT_RE.match(text.strip())
+    if match is None:
+        raise SpxtacularError(f"{path}:{line_no}: could not parse {field_name} from {text!r}")
+    return float(match.group())
+
+
+def _first_energy(text: str, *, field_name: str, path: Path, line_no: int) -> float:
+    """Collision energy from a value, with or without an activation name.
+
+    A value that starts with a number keeps it, sign included (``"-35"`` is
+    -35.0). Otherwise the first number anywhere is taken, because libraries
+    often put the activation name first: ``"HCD 35%"``, ``"CID 35"``,
+    ``"NCE_15_30_47"``, ``"HCD (NCE 20-30-40%)"``. A stepped energy keeps its
+    first step.
+    """
+    match = _FLOAT_RE.match(text.strip())
+    if match is not None:
+        return float(match.group())
+    match = _ENERGY_RE.search(text)
     if match is None:
         raise SpxtacularError(f"{path}:{line_no}: could not parse {field_name} from {text!r}")
     return float(match.group())
@@ -717,9 +737,9 @@ def _msp_spectrum(block: _MspBlock, *, path: Path) -> MsnSpectrum:
     found = header("COLLISIONENERGY", "CE")
     if found is not None:
         # Real files hold "35", "35 eV", "HCD 35%": the first number is the energy.
-        collision_energy = _first_float(found[0], field_name="Collision_energy", path=path, line_no=found[1])
+        collision_energy = _first_energy(found[0], field_name="Collision_energy", path=path, line_no=found[1])
     elif "CE" in comment:
-        collision_energy = _first_float(comment["CE"], field_name="Comment CE", path=path, line_no=block.start_line)
+        collision_energy = _first_energy(comment["CE"], field_name="Comment CE", path=path, line_no=block.start_line)
 
     precursors = None
     if precursor_mz is not None:
